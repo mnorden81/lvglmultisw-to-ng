@@ -11,7 +11,7 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
 (async () => {
   fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
   for (const rel of ["MODELS", "WIDGETS/lvglMultiSw", "WIDGETS/lvglMultiSwNG"]) fs.cpSync(path.join(sdRoot, rel), path.join(work, rel), { recursive: true });
-  const html = fs.readFileSync(path.join(__dirname, "../docs/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../dist/lvglmsw-to-ng.html"), "utf8");
   const errors = [];
   const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "http://localhost/", beforeParse(w) {
     Object.defineProperty(w.navigator, "language", { value: "de-DE" });
@@ -30,10 +30,11 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
     assert(d.getElementById("title").textContent.includes("NG"));
     assert(d.getElementById("btnRw").textContent.includes("SD-Karte"));
   });
-  await test("Dusseldorf-HF card shows two widget rows, skipped list and logical-switch warning", () => {
+  await test("Dusseldorf-HF card shows two widget rows, no skipped buttons (silent widgets move) and logical-switch warning", () => {
     const c = card("Dusseldorf-HF");
     assert.strictEqual(c.querySelectorAll(".inst").length, 2);
-    assert(c.textContent.includes("Nicht übernommen (8)"));
+    assert(!c.textContent.includes("Nicht übernommen"));
+    assert(/sent nothing/.test(c.textContent) && /moved to a free address/.test(c.textContent));
     assert(/logical\/virtual switch/.test(c.textContent));
   });
   await test("models without a usable file are disabled and say why (ELRS)", () => {
