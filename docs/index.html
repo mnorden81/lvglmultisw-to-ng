@@ -484,6 +484,23 @@ summary { cursor: pointer; }
     // --- tabs and controls ------------------------------------------
     const usedEndpoints = new Map();
     const movedList = [];
+    // Exclusive groups are per widget in the old version but global per model in NG: keep a group's number only if
+    // no earlier tab uses it, otherwise give it a free number (reported).
+    const groupOwner = new Map(); // NG group number -> tab id
+    const groupMap = new Map();   // "tab:old" -> NG group number
+    const regrouped = [];
+    const ngGroup = (tabId, g) => {
+      if (g === 0) return 0;
+      const key = tabId + ":" + g;
+      if (groupMap.has(key)) return groupMap.get(key);
+      let n = g;
+      if (groupOwner.has(n) && groupOwner.get(n) !== tabId) {
+        n = 1; while (groupOwner.has(n) && n < 255) n++;
+        regrouped.push("group " + g + " -> " + n);
+      }
+      groupOwner.set(n, tabId); groupMap.set(key, n);
+      return n;
+    };
     // first address above everything the old widgets use (for silent widgets that need to move)
     let freeFrom = 0;
     instances.forEach((inst) => {
@@ -556,7 +573,7 @@ summary { cursor: pointer; }
           color: int(b.color, 327680), textColor: int(b.textColor, 131072), font: clamp(int(b.font, 0), 0, 65535),
           visible: int(b.visible, 1) ? 1 : 0,
           switch: int(b.switch, 0), switch2: int(b.switch2, 0), source: int(b.source, 0),
-          activation: int(b.activation_switch, 0), group: clamp(int(b.exclusive_group, 0), 0, 255),
+          activation: int(b.activation_switch, 0), group: ngGroup(tab.id, clamp(int(b.exclusive_group, 0), 0, 255)),
           image: cleanString(b.image, 128, ""),
           sportType: clamp(int(sp.type, 1), 0, 255), sportOptions: clamp(int(sp.options, 0), 0, 255),
           sportPwmOn: clamp(int(sp.pwm_on, 255), 0, 255),
@@ -606,6 +623,8 @@ summary { cursor: pointer; }
       if (int(st.statusPassthru, 0) > 0) warn("info", inst.label + ": status passthrough is not supported by NG (dropped).");
     });
 
+    if (regrouped.length)
+      warn("info", "Exclusive groups are global per model in NG, but per widget in the old version: " + [...new Set(regrouped)].join(", ") + " (in a later tab) were renumbered so they do not join groups of another tab.");
     if (movedList.length)
       warn("info", movedList.length + " button(s) of a widget that sent nothing (CRSF and S.Port off) were moved to a free address because NG does not allow the same address/output twice: " + movedList.slice(0, 3).join("; ") + (movedList.length > 3 ? "; ..." : "") + ". NG itself always sends; address and destination of this model are not meaningful on the wire.");
 

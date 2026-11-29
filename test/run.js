@@ -143,6 +143,19 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     assert.strictEqual(r2.skipped.length, 1); // transmitting widgets keep the old rule
   });
 
+  await test("exclusive groups stay separate per old widget (NG groups are global per model)", () => {
+    const bt = (n, o, g, a) => ({ name: n, type: 1, output: o, address: a, exclusive_group: g });
+    const A = { name: "A", columns: 2, buttons: [bt("a1", 1, 1, 0), bt("a2", 2, 1, 0), bt("a3", 3, 0, 0)] };
+    const B = { name: "B", columns: 2, buttons: [bt("b1", 1, 1, 5), bt("b2", 2, 3, 5), bt("b3", 3, 3, 5)] };
+    const o = { CRSF: 1, SPort: 0, Address: 0, Intervall: 100 };
+    const r = Core.convert([{ address: 0, options: o, settings: A, tabName: "", label: "A" }, { address: 5, options: o, settings: B, tabName: "", label: "B" }], {});
+    const g = Object.fromEntries(r.config.controls.map((c) => [Core.displayText(c.name), c.group]));
+    assert.strictEqual(g.a1, 1); assert.strictEqual(g.a2, 1); assert.strictEqual(g.a3, 0);
+    assert.notStrictEqual(g.b1, 1);                       // alone in its widget: must not join A's group 1
+    assert.strictEqual(g.b2, g.b3); assert.notStrictEqual(g.b2, g.a1);
+    assert(r.warnings.some((w) => /Exclusive groups/.test(w.text)));
+  });
+
   console.log("Real SD card backup: " + sdRoot);
   const realFs = mkfs(sdRoot);
   const scan = await Scan.scan(realFs);
