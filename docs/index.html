@@ -633,6 +633,12 @@ summary { cursor: pointer; }
       stats.skipped++;
     }
 
+    // A group with fewer than two (non-slider) controls has no effect, but NG still keeps the number (and shows it
+    // in the editor); clear it so only real exclusive groups remain.
+    const groupCount = {};
+    config.controls.forEach((c) => { if (c.group > 0 && c.type !== 5) groupCount[c.group] = (groupCount[c.group] || 0) + 1; });
+    config.controls.forEach((c) => { if (c.group > 0 && (groupCount[c.group] || 0) < 2) c.group = 0; });
+
     // final check with the NG schema
     const problems = [];
     [config.header].concat(config.tabs, config.controls).forEach((r) => {

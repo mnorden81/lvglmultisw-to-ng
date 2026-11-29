@@ -151,7 +151,7 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     const r = Core.convert([{ address: 0, options: o, settings: A, tabName: "", label: "A" }, { address: 5, options: o, settings: B, tabName: "", label: "B" }], {});
     const g = Object.fromEntries(r.config.controls.map((c) => [Core.displayText(c.name), c.group]));
     assert.strictEqual(g.a1, 1); assert.strictEqual(g.a2, 1); assert.strictEqual(g.a3, 0);
-    assert.notStrictEqual(g.b1, 1);                       // alone in its widget: must not join A's group 1
+    assert.strictEqual(g.b1, 0);                          // alone in its widget: no group (and never A's group 1)
     assert.strictEqual(g.b2, g.b3); assert.notStrictEqual(g.b2, g.a1);
     assert(r.warnings.some((w) => /Exclusive groups/.test(w.text)));
   });

@@ -190,6 +190,18 @@ for i = 0, FIX.length - 1 do
     LUA_CORE[#LUA_CORE + 1] = ok and res or ("ERROR " .. tostring(res))
 end
 global.LUA_CORE = table.concat(LUA_CORE, "\n")
+do -- exclusive groups: per old widget, single-member groups dropped
+    local hexText = string.match(LUA_CORE[5], "^(%x+)|")
+    local t = hexText and (string.gsub(hexText, "%x%x", function(h) return string.char(tonumber(h, 16)) end)) or ""
+    local g1, g2 = select(2, string.gsub(t, ",group=1,", "")), select(2, string.gsub(t, ",group=2,", ""))
+    check("groups: second widget's G1 becomes G2, single and slider-only groups dropped",
+        g1 == 3 and g2 == 2 and not string.find(t, ",group=3,", 1, true), "G1=" .. g1 .. " G2=" .. g2)
+end
+do -- silent widgets: clashing buttons move to a free address instead of being skipped
+    local parts = {}
+    for p in string.gmatch(LUA_CORE[7] or "", "[^|]+") do parts[#parts + 1] = p end
+    check("silent widgets: clashing buttons moved, none skipped", parts[3] == "0", LUA_CORE[7])
+end
 check("model name read from YAML", C.modelNameOf(C.parseYaml(FIX[0].yaml)) == "Düsseldorf")
 
 -------------------------------------------------- tool end-to-end tests ---
@@ -203,7 +215,7 @@ local function target(file, slot) return NG .. "models/model_" .. hex(file) .. "
 local ROW = {all = 1, anna = 2, bo105 = 3, big = 4, d0 = 5, d1 = 6, karl = 7, m02 = 8, elrs = 9, convert = 10}
 local function card(withNg)
     resetCard()
-    local fx1, fx5 = FIX[0], FIX[4]
+    local fx1, fx5 = FIX[0], FIX[5]
     put("/MODELS/model01.yml", fx1.yaml)
     put("/MODELS/model02.yml", fx5.yaml)
     put("/MODELS/model03.yml", X.annaYaml)
@@ -273,7 +285,7 @@ do -- list of all old configurations with their models
         check("older NG: no local switch fields written", d and not string.find(d, "localSwitch", 1, true), d)
     end
     local k = get(target("model02.yml", "a"))
-    check("convert: KARL identical to the browser tool", k and hex(k) == string.match(LUA_CORE[5], "^(%x+)|"), k)
+    check("convert: KARL identical to the browser tool", k and hex(k) == string.match(LUA_CORE[6], "^(%x+)|"), k)
     local b = get(target("model05.yml", "a")) or ""
     check("convert: 64-button configuration", count(b, 'kind="control"') == 64, b)
     if NGLOCAL then

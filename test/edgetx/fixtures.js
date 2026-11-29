@@ -91,9 +91,18 @@
     { name: "transport off", modelName: "Düsseldorf", modelFile: "model01.yml",
       yaml: yaml("Düsseldorf", zone(0, "MultiSwE/L", optsFor({ 0: ["Bool", 0] }))),
       files: { "Düsseldorf_0.lua": dussel0 } },
+    { name: "exclusive groups of two widgets", modelName: "Grp", modelFile: "model06.yml",
+      yaml: yaml("Grp", zone(0, "MultiSwE/L", optsFor({ 1: ["Signed", 0] })) + zone(1, "MultiSwE/L", optsFor({ 1: ["Signed", 2] }))),
+      files: {
+        "Grp_0.lua": tableser(settings({ name: "Vorne" }, Array.from({ length: 8 }, (_, k) => btn(k + 1, 0, { exclusive_group: k < 2 ? 1 : k === 2 ? 3 : k === 4 ? 1 : 0, type: k === 4 ? 5 : 1 })))),
+        "Grp_2.lua": tableser(settings({ name: "Hinten" }, Array.from({ length: 8 }, (_, k) => btn(k + 1, 2, { exclusive_group: k < 2 ? 1 : 0 })))),
+      } },
     { name: "hand written file", modelName: "KARL", modelFile: "model02.yml",
       yaml: yaml("KARL", zone(0, "MultiSwE/L", optsFor({ 1: ["Signed", 4] })) + zone(1, '"MultiSw NG"')),
       files: { "KARL_4.lua": handWritten } },
+    { name: "silent widgets: clashing buttons move", modelName: "Düsseldorf", modelFile: "model07.yml",
+      yaml: yaml("Düsseldorf", dusselZones({ 0: ["Bool", 0], 1: ["Signed", 0] }, { 0: ["Bool", 0], 1: ["Signed", 1] })),
+      files: { "Düsseldorf_0.lua": dussel0, "Düsseldorf_1.lua": dussel1 } },
   ];
   window.FIX_EXTRA = {
     renamedFile: tableser(settings({ name: "ELRS Licht" }, Array.from({ length: 8 }, (_, k) => btn(k + 1, 0)))),
