@@ -74,8 +74,9 @@ function addNg(text, targets) {
   for (const [f, data] of keep) fs.writeFileSync(path.join(ngDir, "models", f), data);
   // radio-side tools
   fs.cpSync(path.join(NGSRC, "tools/msw2ng.lua"), path.join(OUT, "SCRIPTS/TOOLS/msw2ng.lua"));
-  fs.cpSync(path.join(REPO, "SCRIPTS/TOOLS/mswNG.lua"), path.join(OUT, "SCRIPTS/TOOLS/mswNG.lua"));
-  fs.cpSync(path.join(REPO, "SCRIPTS/LIB/mswNG"), path.join(OUT, "SCRIPTS/LIB/mswNG"), { recursive: true });
+  // no mswNG (separate script by WM) on this card, also not the copy from the base card
+  for (const p of ["SCRIPTS/TOOLS/mswNG.lua", "SCRIPTS/TELEMETRY/mswNG.lua", "SCRIPTS/LIB/mswNG"])
+    fs.rmSync(path.join(OUT, p), { recursive: true, force: true });
 
   const cardFs = mkfs(OUT);
   const scan = await Scan.scan(cardFs);
