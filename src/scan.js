@@ -43,7 +43,9 @@
     let modelsDir = appLua === null ? true : /modelsDir/.test(appLua);
     const detected = modelsDir;
     if (opts && typeof opts.modelsDir === "boolean") modelsDir = opts.modelsDir;
-    return { installed: true, modelsDir, detected, target: modelsDir ? NG_DIR + "/models" : NG_DIR };
+    const cfgLua = await readText(fs, NG_DIR + "/config.lua");
+    const local = cfgLua !== null && /localSwitch/.test(cfgLua); // newer NG: local switches
+    return { installed: true, modelsDir, detected, local, target: modelsDir ? NG_DIR + "/models" : NG_DIR };
   }
 
   async function scan(fs, opts) {
@@ -108,7 +110,7 @@
         b: await readText(fs, result.ng.target + "/" + names.b),
       };
       result.models.push({
-        file: entry.name, name, nameBin, instances, ngWidgets, existing,
+        file: entry.name, name, nameBin, logicalInfo: Core.logicalSwitches(yaml), instances, ngWidgets, existing,
         hasExisting: existing.a !== null || existing.b !== null,
         overwrite: false,
       });
@@ -143,7 +145,7 @@
     try {
       conv = Core.convert(
         chosen.map((c) => Object.assign({}, c, { tabName: utf8ToBinary(c.tabName) })),
-        opts
+        Object.assign({}, opts, { ngLocal: !!scanResult.ng.local, logicalInfo: model.logicalInfo })
       );
     } catch (e) {
       return { ok: false, messages: messages.concat(e.message) };

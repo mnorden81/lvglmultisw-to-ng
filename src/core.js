@@ -304,16 +304,29 @@
       sportType: [0, 255], sportOptions: [0, 255], sportPwmOn: [0, 255],
     },
   };
+  // Fields added by newer NG versions (local switches); only checked when present.
+  const OPTIONAL = {
+    config: { elrsVersion: [3, 4], virtualSwitches: 64 },
+    tab: { selectSwitch: [-2147483648, 2147483647] },
+    control: { localSwitch: [0, 128] },
+  };
   function validateRecord(rec) {
     const schema = SCHEMAS[rec.kind];
     if (!schema) return "unknown record";
+    const opt = OPTIONAL[rec.kind];
+    for (const [k, rule] of Object.entries(opt)) {
+      if (rec[k] === undefined) continue;
+      if (typeof rule === "number") {
+        if (typeof rec[k] !== "string" || rec[k].length !== rule || /[^01]/.test(rec[k])) return "invalid " + rec.kind + "." + k;
+      } else if (!(Number.isInteger(rec[k]) && rec[k] >= rule[0] && rec[k] <= rule[1])) return "invalid " + rec.kind + "." + k;
+    }
     for (const [k, rule] of Object.entries(schema)) {
       const v = rec[k];
       if (typeof rule === "number") {
         if (typeof v !== "string" || v.length > rule || /[\x00-\x1f]/.test(v)) return "invalid " + rec.kind + "." + k;
       } else if (!(Number.isInteger(v) && v >= rule[0] && v <= rule[1])) return "invalid " + rec.kind + "." + k;
     }
-    for (const k of Object.keys(rec)) if (k !== "kind" && !(k in schema)) return "unknown property " + k;
+    for (const k of Object.keys(rec)) if (k !== "kind" && !(k in schema) && !(k in opt)) return "unknown property " + k;
     return null;
   }
 
@@ -338,6 +351,21 @@
     return Math.min(hi, Math.max(lo, v));
   }
 
+  // Logical switches of a model: {count, sticky:Set(of 1-based L numbers), defined:Set}
+  function logicalSwitches(yaml) {
+    const out = { count: 0, sticky: new Set(), defined: new Set() };
+    const ls = yaml && yaml.logicalSw;
+    if (!ls || typeof ls !== "object") return out;
+    for (const k of Object.keys(ls)) {
+      const n = Number(k) + 1;
+      if (!Number.isInteger(n) || n < 1) continue;
+      out.defined.add(n);
+      if (ls[k] && ls[k].func === "FUNC_STICKY") out.sticky.add(n);
+    }
+    out.count = out.defined.size;
+    return out;
+  }
+
   // ------------------------------------------------------------ convert ---
   /*
    * instances: [{ address, options, settings (parsed old config), tabName, label }]
@@ -351,6 +379,11 @@
     const warnings = [];
     const skipped = [];
     const warn = (level, text) => warnings.push({ level, text });
+    // Newer NG versions can set a local (logical) switch per control ("Set switch").
+    const ngLocal = !!opts.ngLocal;
+    const switchBase = Number.isInteger(opts.switchBase) ? opts.switchBase : 169; // SWSRC index of L01 (TX16S)
+    const logical = opts.logicalInfo || null;
+    const usedLocal = new Map();
     if (!instances.length) throw new Error("no widgets selected");
 
     const first = instances[0];
@@ -391,6 +424,11 @@
       controls: [],
     };
 
+    if (ngLocal) {
+      config.header.elrsVersion = destination === 0 ? 4 : 3;
+      config.header.virtualSwitches = "0".repeat(64);
+    }
+
     // --- tabs and controls ------------------------------------------
     const usedEndpoints = new Map();
     const nameCount = {};
@@ -408,10 +446,13 @@
         columns = clamp(columns, 1, 4);
       }
       const tab = { kind: "tab", id: ti + 1, name, address, columns, height: 0 };
+      if (ngLocal) tab.selectSwitch = 0;
       config.tabs.push(tab);
 
       const buttons = Array.isArray(st.buttons) ? st.buttons : [];
       const extSwitch = [];
+      const extMapped = [];
+      const notSticky = [];
       const virtInput = [];
       if (!buttons.length) warn("warn", inst.label + ": the old configuration contains no buttons.");
       buttons.forEach((b, bi) => {
@@ -445,16 +486,41 @@
           sportType: clamp(int(sp.type, 1), 0, 255), sportOptions: clamp(int(sp.options, 0), 0, 255),
           sportPwmOn: clamp(int(sp.pwm_on, 255), 0, 255),
         };
+        if (ngLocal) rec.localSwitch = 0;
         if (typeof b.name === "string" && rec.name !== b.name) warn("info", label + ": name was shortened or cleaned to fit NG limits.");
         if (int(b.setVirtualInput, 0) > 0) virtInput.push(rec.name);
-        if (int(b.external_switch, 0) !== 0) extSwitch.push(rec.name);
+        const ext = int(b.external_switch, 0);
+        if (ext !== 0) {
+          let target = 0, why = "";
+          if (!ngLocal) why = "this NG version cannot set switches";
+          else if (ext < 0) why = "inverted switch";
+          else if (type === 5) why = "sliders cannot set a switch in NG";
+          else if (ext - switchBase + 1 < 1 || ext - switchBase + 1 > 64) why = "switch index " + ext + " is not L01..L64";
+          else {
+            target = ext - switchBase + 1;
+            if ([rec.switch, rec.activation].concat(type === 3 ? [rec.switch2] : []).some((v) => Math.abs(v) === ext)) { target = 0; why = "the switch is also this button's input"; }
+            else if (usedLocal.has(target)) { why = "L" + String(target).padStart(2, "0") + " already set by " + usedLocal.get(target); target = 0; }
+          }
+          if (target) {
+            rec.localSwitch = target;
+            usedLocal.set(target, rec.name);
+            extMapped.push(rec.name + " -> L" + String(target).padStart(2, "0"));
+            if (logical && !logical.sticky.has(target)) notSticky.push("L" + String(target).padStart(2, "0"));
+          } else extSwitch.push(rec.name + (why ? " (" + why + ")" : ""));
+        }
         config.controls.push(rec);
         stats.controls++;
       });
 
       const names3 = (a) => a.slice(0, 3).map((n) => displayText(n)).join(", ") + (a.length > 3 ? ", ..." : "");
+      if (extMapped.length)
+        warn("info", inst.label + ": " + extMapped.length + " button(s) set an EdgeTX switch ('external_switch'); now assigned as NG 'Set switch' (" + names3(extMapped) + ").");
+      if (notSticky.length) {
+        const u = [...new Set(notSticky)];
+        warn("warn", inst.label + ": " + (logical && logical.count ? "these switches are not 'Sticky' in the model: " : "the model has no logical switches; create them as 'Sticky': ") + u.slice(0, 8).join(", ") + (u.length > 8 ? ", ..." : "") + ". NG needs Sticky logical switches.");
+      }
       if (extSwitch.length)
-        warn("warn", inst.label + ": " + extSwitch.length + " button(s) set an EdgeTX logical/virtual switch ('external_switch': " + names3(extSwitch) + "). They are not assigned automatically here: assign them in NG (control editor, 'Set switch', newer NG versions) or convert on the radio with the EdgeTX tool script, which does it automatically. Otherwise mixes or sounds that depend on those switches will no longer be triggered.");
+        warn("warn", inst.label + ": " + extSwitch.length + " button(s) set an EdgeTX logical/virtual switch ('external_switch': " + names3(extSwitch) + ") that was not transferred. Mixes or sounds that depend on those switches will no longer be triggered" + (ngLocal ? "; assign them with 'Set switch' in the NG control editor." : "; newer NG versions can do this."));
       if (virtInput.length)
         warn("warn", inst.label + ": " + virtInput.length + " button(s) set a virtual input (" + names3(virtInput) + "). NG does not support this yet.");
       // unsupported features at widget level
@@ -528,7 +594,7 @@
 
   return {
     bytesToBinary, binaryToBytes, displayText, toHex,
-    parseOldConfig, parseYaml, findWidgets, modelNameOf, OPTION_DEFS, OLD_WIDGET, NG_WIDGET,
+    parseOldConfig, parseYaml, findWidgets, modelNameOf, logicalSwitches, OPTION_DEFS, OLD_WIDGET, NG_WIDGET,
     convert, validateRecord, serializeRecord, ngFileText, ngFileNames, planWrite,
   };
 });

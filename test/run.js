@@ -112,6 +112,23 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     assert.strictEqual(Core.ngFileNames("model13.yml").a, "model_6d6f64656c31332e796d6c.a.lua");
   });
 
+  await test("external_switch -> localSwitch (newer NG): L01 = index 169, sticky check, header/tab fields", () => {
+    const mk = (ext, extra) => Object.assign({ name: "B", type: 1, output: 1, address: 0, external_switch: ext }, extra || {});
+    const settings = { name: "T", columns: 2, buttons: [mk(169), mk(170, { output: 2 }), mk(-171, { output: 3 }), mk(500, { output: 4 }), mk(169, { output: 5 }), mk(172, { output: 6, type: 5 })] };
+    const logical = Core.logicalSwitches({ logicalSw: { 0: { func: "FUNC_STICKY" }, 2: { func: "FUNC_AND" } } });
+    const inst = [{ address: 0, options: { CRSF: 1, Address: 0, Intervall: 100 }, settings, tabName: "", label: "x" }];
+    const r = Core.convert(inst, { ngLocal: true, logicalInfo: logical });
+    const c = r.config.controls;
+    assert.deepStrictEqual(c.map((x) => x.localSwitch), [1, 2, 0, 0, 0, 0]);
+    assert(r.config.header.virtualSwitches.length === 64 && r.config.header.elrsVersion === 4 && r.config.tabs[0].selectSwitch === 0);
+    assert(r.warnings.some((w) => /not 'Sticky'/.test(w.text) && /L02/.test(w.text)), "non-sticky warning");
+    assert(r.warnings.some((w) => /already set by/.test(w.text)), "duplicate target reported");
+    assert(/localSwitch=1,/.test(Core.ngFileText(r.config, 1)));
+    // older NG: nothing is mapped, no new fields
+    const old = Core.convert(inst, {});
+    assert(old.config.controls.every((x) => x.localSwitch === undefined) && old.config.header.virtualSwitches === undefined);
+  });
+
   console.log("Real SD card backup: " + sdRoot);
   const realFs = mkfs(sdRoot);
   const scan = await Scan.scan(realFs);

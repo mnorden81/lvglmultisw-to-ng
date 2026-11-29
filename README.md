@@ -56,8 +56,10 @@ The tools report these per button/tab:
 * EdgeTX logical/virtual switches set by buttons (`external_switch`): newer NG versions can set local switches
   (`Set switch`, L01..L64 Sticky / VS01..VS64). The EdgeTX script assigns them automatically when the installed NG
   supports it (it resolves the switch index with `getSwitchName` on the radio, activates used VS switches and keeps
-  sliders, duplicates and self-feeding assignments out). The browser tool cannot resolve switch indices and only
-  reports them.
+  sliders, duplicates and self-feeding assignments out). The browser tool cannot ask the radio for switch names; for a
+  newer NG it assumes the TX16S numbering (index 169 = L01, checked against Sticky switches L01..L64 in the model
+  file) and assigns logical switches L01..L64 the same way. VS switches and anything else are only reported;
+  for an older NG the switches are only reported.
 * not supported by NG yet: virtual inputs, telemetry actions, SHM encoding, status passthrough
 * controls that violate NG rules (duplicate address/output across tabs, sliders with S.Port WM, 3Pos/sliders with ACW)
 
