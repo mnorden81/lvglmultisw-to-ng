@@ -431,6 +431,16 @@
 
     // --- tabs and controls ------------------------------------------
     const usedEndpoints = new Map();
+    const movedList = [];
+    // first address above everything the old widgets use (for silent widgets that need to move)
+    let freeFrom = 0;
+    instances.forEach((inst) => {
+      const a0 = clamp(int(inst.address, 0), 0, 255);
+      freeFrom = Math.max(freeFrom, a0 + 1);
+      const bs = inst.settings && Array.isArray(inst.settings.buttons) ? inst.settings.buttons : [];
+      bs.forEach((b) => { if (b && typeof b === "object") freeFrom = Math.max(freeFrom, int(b.address, a0) + 1); });
+    });
+    freeFrom = Math.min(freeFrom, 255);
     const nameCount = {};
     let controlId = 0;
     const stats = { controls: 0, skipped: 0 };
@@ -460,7 +470,7 @@
         if (!b || typeof b !== "object") return void skipped.push({ label, reason: "invalid button record" });
         const type = int(b.type, 1);
         const output = int(b.output, ((bi % 8) + 1));
-        const bAddr = int(b.address, address);
+        let bAddr = int(b.address, address);
         if (type < 1 || type > 5) return void skip(label, "unknown control type " + type);
         if (protocol === 1 && type === 5) return void skip(label, "sliders are not supported by S.Port WM");
         if (protocol >= 2 && (type === 3 || type === 5)) return void skip(label, "3Pos controls and sliders are not supported by S.Port ACW");
@@ -468,9 +478,22 @@
         if (bAddr < 0 || bAddr > 255) return void skip(label, "address " + bAddr + " is outside 0..255");
         const endpoint = bAddr * 8 + output;
         if (protocol >= 2 && endpoint > 255) return void skip(label, "ACW switch number " + endpoint + " exceeds 255");
-        if (usedEndpoints.has(endpoint))
-          return void skip(label, "address/output " + bAddr + "/" + output + " is already used by " + usedEndpoints.get(endpoint));
-        usedEndpoints.set(endpoint, label);
+        let endpointFinal = endpoint;
+        if (usedEndpoints.has(endpoint)) {
+          // A widget with CRSF and S.Port both off sent nothing (it only set switches): its address/output has no
+          // meaning on the wire, so the button can move to a free address instead of being dropped.
+          const silent = !(inst.options && (inst.options.CRSF || inst.options.SPort));
+          let moved = null;
+          if (silent) {
+            for (let a = freeFrom; a <= 255 && moved === null; a++)
+              if (!usedEndpoints.has(a * 8 + output) && !(protocol >= 2 && a * 8 + output > 255)) moved = a;
+          }
+          if (moved === null)
+            return void skip(label, "address/output " + bAddr + "/" + output + " is already used by " + usedEndpoints.get(endpoint));
+          movedList.push(inst.label + " / " + displayText(String(b.name !== undefined ? b.name : "Output " + output)) + ": " + bAddr + "/" + output + " -> " + moved + "/" + output);
+          bAddr = moved; endpointFinal = moved * 8 + output;
+        }
+        usedEndpoints.set(endpointFinal, label);
 
         const sp = b.sport && typeof b.sport === "object" ? b.sport : {};
         const rec = {
@@ -530,6 +553,9 @@
       if (inst.options && inst.options.ShmEncoding) warn("warn", inst.label + ": SHM encoding was enabled; NG does not support it yet (dropped).");
       if (int(st.statusPassthru, 0) > 0) warn("info", inst.label + ": status passthrough is not supported by NG (dropped).");
     });
+
+    if (movedList.length)
+      warn("info", movedList.length + " button(s) of a widget that sent nothing (CRSF and S.Port off) were moved to a free address because NG does not allow the same address/output twice: " + movedList.slice(0, 3).join("; ") + (movedList.length > 3 ? "; ..." : "") + ". NG itself always sends; address and destination of this model are not meaningful on the wire.");
 
     function skip(label, reason) {
       skipped.push({ label, reason });

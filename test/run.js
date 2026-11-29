@@ -129,6 +129,20 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     assert(old.config.controls.every((x) => x.localSwitch === undefined) && old.config.header.virtualSwitches === undefined);
   });
 
+  await test("silent widgets (CRSF and S.Port off): clashing address/output moves to a free address instead of being skipped", () => {
+    const mk = (n, addr, out) => ({ name: n, type: 1, output: out, address: addr, external_switch: 169 + out });
+    const A = { name: "A", columns: 2, buttons: [mk("a1", 1, 1), mk("a2", 1, 2)] };
+    const B = { name: "B", columns: 2, buttons: [mk("b1", 1, 1), mk("b2", 2, 2)] };
+    const sil = { CRSF: 0, SPort: 0, Address: 0, Intervall: 100 }, live = { CRSF: 1, SPort: 0, Address: 0, Intervall: 100 };
+    const r = Core.convert([{ address: 1, options: sil, settings: A, tabName: "", label: "A" }, { address: 0, options: sil, settings: B, tabName: "", label: "B" }], {});
+    assert.strictEqual(r.skipped.length, 0);
+    const ends = r.config.controls.map((c) => (c.address === -1 ? r.config.tabs.find((t) => t.id === c.tab).address : c.address) * 8 + c.output);
+    assert.strictEqual(new Set(ends).size, 4);
+    assert(r.warnings.some((w) => /sent nothing/.test(w.text) && /moved/.test(w.text)));
+    const r2 = Core.convert([{ address: 1, options: live, settings: A, tabName: "", label: "A" }, { address: 0, options: live, settings: B, tabName: "", label: "B" }], {});
+    assert.strictEqual(r2.skipped.length, 1); // transmitting widgets keep the old rule
+  });
+
   console.log("Real SD card backup: " + sdRoot);
   const realFs = mkfs(sdRoot);
   const scan = await Scan.scan(realFs);
