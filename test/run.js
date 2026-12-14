@@ -47,55 +47,61 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
   const inst = (settings, o, extra) => Object.assign({ address: (o && o.Address) || 0, options: opts(o), settings, tabName: "", label: "A" }, extra || {});
   await test("address equal to tab address becomes -1, others stay explicit", () => {
     const s = base({ buttons: [btn(1), btn(2, { address: 3, output: 1 })] });
-    const r = Core.convert([inst(s)]);
+    const r = Core.convert([inst(s)], { lang: "en" });
     assert.deepStrictEqual(r.config.controls.map((c) => c.address), [-1, 3]);
   });
   await test("protocol mapping: CRSF=0, S.Port WM/ACW from SPortProto", () => {
     const s = () => base({ buttons: [btn(1)] });
-    assert.strictEqual(Core.convert([inst(s())]).config.header.protocol, 0);
-    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 1 })]).config.header.protocol, 1);
-    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 2 })]).config.header.protocol, 2);
-    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 3, SPortPhy: 5, SPortApp: 90 })]).config.header.sportPhysicalId, 5);
+    assert.strictEqual(Core.convert([inst(s())], { lang: "en" }).config.header.protocol, 0);
+    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 1 })], { lang: "en" }).config.header.protocol, 1);
+    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 2 })], { lang: "en" }).config.header.protocol, 2);
+    assert.strictEqual(Core.convert([inst(s(), { CRSF: 0, SPort: 1, SPortProto: 3, SPortPhy: 5, SPortApp: 90 })], { lang: "en" }).config.header.sportPhysicalId, 5);
   });
   await test("destination comes from commandBroadcastAddress, not from Address", () => {
-    const r = Core.convert([inst(base({ commandBroadcastAddress: 200, buttons: [btn(1, { address: 4 })] }), { Address: 4 })]);
+    const r = Core.convert([inst(base({ commandBroadcastAddress: 200, buttons: [btn(1, { address: 4 })] }), { Address: 4 })], { lang: "en" });
     assert.strictEqual(r.config.header.destination, 200);
     assert.strictEqual(r.config.tabs[0].address, 4);
   });
   await test("S.Port WM drops sliders, ACW drops 3Pos and sliders, with a report", () => {
     const s = base({ buttons: [btn(1, { type: 5 }), btn(2, { type: 3 }), btn(3)] });
-    const wm = Core.convert([inst(s, { CRSF: 0, SPort: 1, SPortProto: 1 })]);
+    const wm = Core.convert([inst(s, { CRSF: 0, SPort: 1, SPortProto: 1 })], { lang: "en" });
     assert.strictEqual(wm.config.controls.length, 2); assert.strictEqual(wm.skipped.length, 1);
-    const acw = Core.convert([inst(s, { CRSF: 0, SPort: 1, SPortProto: 2 })]);
+    const acw = Core.convert([inst(s, { CRSF: 0, SPort: 1, SPortProto: 2 })], { lang: "en" });
     assert.strictEqual(acw.config.controls.length, 1); assert.strictEqual(acw.skipped.length, 2);
   });
   await test("duplicate address/output across tabs is skipped, first tab wins", () => {
     const a = inst(base({ name: "A", buttons: [btn(1)] }), { Address: 0 });
     const b = inst(base({ name: "B", buttons: [btn(1, { address: 0 })] }), { Address: 1 });
-    const r = Core.convert([a, b]);
+    const r = Core.convert([a, b], { lang: "en" });
     assert.strictEqual(r.config.controls.length, 1); assert.strictEqual(r.skipped.length, 1);
     assert.strictEqual(r.config.tabs.length, 2);
   });
   await test("columns outside 1..4 are clamped with a warning", () => {
-    const r = Core.convert([inst(base({ columns: 6, buttons: [btn(1)] }))]);
+    const r = Core.convert([inst(base({ columns: 6, buttons: [btn(1)] }))], { lang: "en" });
     assert.strictEqual(r.config.tabs[0].columns, 4);
     assert(r.warnings.some((w) => /columns/.test(w.text)));
   });
+  await test("messages follow the chosen language (German is the default)", () => {
+    const de = Core.convert([inst(base({ columns: 6, buttons: [btn(1)] }))]);
+    assert(de.warnings.some((w) => /Spalten gehen in NG nicht/.test(w.text)), "German warning");
+    const en = Core.convert([inst(base({ columns: 6, buttons: [btn(1)] }))], { lang: "en" });
+    assert(en.warnings.some((w) => /columns are not possible/.test(w.text)), "English warning");
+  });
   await test("virtual features are reported, not silently dropped", () => {
-    const r = Core.convert([inst(base({ activate_vswitches: 1, buttons: [btn(1, { external_switch: 169 }), btn(2, { setVirtualInput: 2 })] }))]);
+    const r = Core.convert([inst(base({ activate_vswitches: 1, buttons: [btn(1, { external_switch: 169 }), btn(2, { setVirtualInput: 2 })] }))], { lang: "en" });
     const txt = r.warnings.map((w) => w.text).join("\n");
     assert(/logical\/virtual switch/.test(txt)); assert(/virtual input/.test(txt)); assert(/virtual switches were activated/.test(txt));
   });
   await test("names: umlauts stay byte-exact, 32 byte limit never splits a UTF-8 character", () => {
     const long = bin("Größenänderung-Größenänderung-X");
-    const r = Core.convert([inst(base({ name: bin("Beleuchtung Küche"), buttons: [btn(1, { name: long })] }))]);
+    const r = Core.convert([inst(base({ name: bin("Beleuchtung Küche"), buttons: [btn(1, { name: long })] }))], { lang: "en" });
     const c = r.config.controls[0];
     assert(c.name.length <= 32);
     assert.doesNotThrow(() => decodeURIComponent(escape(c.name)));
     assert.strictEqual(r.config.tabs[0].name, bin("Beleuchtung Küche"));
   });
   await test("file text: sorted fields like storage.lua, escapes, trailing comma", () => {
-    const r = Core.convert([inst(base({ name: 'Q"uote\\', buttons: [btn(1, { name: 'a"b' })] }))]);
+    const r = Core.convert([inst(base({ name: 'Q"uote\\', buttons: [btn(1, { name: 'a"b' })] }))], { lang: "en" });
     const t = Core.ngFileText(r.config, 1);
     const lines = t.split("\n");
     assert.strictEqual(lines[0], "return {"); assert.strictEqual(lines[lines.length - 2], "}");
@@ -117,7 +123,7 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     const settings = { name: "T", columns: 2, buttons: [mk(169), mk(170, { output: 2 }), mk(-171, { output: 3 }), mk(500, { output: 4 }), mk(169, { output: 5 }), mk(172, { output: 6, type: 5 })] };
     const logical = Core.logicalSwitches({ logicalSw: { 0: { func: "FUNC_STICKY" }, 2: { func: "FUNC_AND" } } });
     const inst = [{ address: 0, options: { CRSF: 1, Address: 0, Intervall: 100 }, settings, tabName: "", label: "x" }];
-    const r = Core.convert(inst, { ngLocal: true, logicalInfo: logical });
+    const r = Core.convert(inst, { lang: "en", ngLocal: true, logicalInfo: logical });
     const c = r.config.controls;
     assert.deepStrictEqual(c.map((x) => x.localSwitch), [1, 2, 0, 0, 0, 0]);
     assert(r.config.header.virtualSwitches.length === 64 && r.config.header.elrsVersion === 4 && r.config.tabs[0].selectSwitch === 0);
@@ -125,7 +131,7 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     assert(r.warnings.some((w) => /already set by/.test(w.text)), "duplicate target reported");
     assert(/localSwitch=1,/.test(Core.ngFileText(r.config, 1)));
     // older NG: nothing is mapped, no new fields
-    const old = Core.convert(inst, {});
+    const old = Core.convert(inst, { lang: "en" });
     assert(old.config.controls.every((x) => x.localSwitch === undefined) && old.config.header.virtualSwitches === undefined);
   });
 
@@ -134,12 +140,12 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     const A = { name: "A", columns: 2, buttons: [mk("a1", 1, 1), mk("a2", 1, 2)] };
     const B = { name: "B", columns: 2, buttons: [mk("b1", 1, 1), mk("b2", 2, 2)] };
     const sil = { CRSF: 0, SPort: 0, Address: 0, Intervall: 100 }, live = { CRSF: 1, SPort: 0, Address: 0, Intervall: 100 };
-    const r = Core.convert([{ address: 1, options: sil, settings: A, tabName: "", label: "A" }, { address: 0, options: sil, settings: B, tabName: "", label: "B" }], {});
+    const r = Core.convert([{ address: 1, options: sil, settings: A, tabName: "", label: "A" }, { address: 0, options: sil, settings: B, tabName: "", label: "B" }], { lang: "en" });
     assert.strictEqual(r.skipped.length, 0);
     const ends = r.config.controls.map((c) => (c.address === -1 ? r.config.tabs.find((t) => t.id === c.tab).address : c.address) * 8 + c.output);
     assert.strictEqual(new Set(ends).size, 4);
     assert(r.warnings.some((w) => /sent nothing/.test(w.text) && /moved/.test(w.text)));
-    const r2 = Core.convert([{ address: 1, options: live, settings: A, tabName: "", label: "A" }, { address: 0, options: live, settings: B, tabName: "", label: "B" }], {});
+    const r2 = Core.convert([{ address: 1, options: live, settings: A, tabName: "", label: "A" }, { address: 0, options: live, settings: B, tabName: "", label: "B" }], { lang: "en" });
     assert.strictEqual(r2.skipped.length, 1); // transmitting widgets keep the old rule
   });
 
@@ -148,7 +154,7 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     const A = { name: "A", columns: 2, buttons: [bt("a1", 1, 1, 0), bt("a2", 2, 1, 0), bt("a3", 3, 0, 0)] };
     const B = { name: "B", columns: 2, buttons: [bt("b1", 1, 1, 5), bt("b2", 2, 3, 5), bt("b3", 3, 3, 5)] };
     const o = { CRSF: 1, SPort: 0, Address: 0, Intervall: 100 };
-    const r = Core.convert([{ address: 0, options: o, settings: A, tabName: "", label: "A" }, { address: 5, options: o, settings: B, tabName: "", label: "B" }], {});
+    const r = Core.convert([{ address: 0, options: o, settings: A, tabName: "", label: "A" }, { address: 5, options: o, settings: B, tabName: "", label: "B" }], { lang: "en" });
     const g = Object.fromEntries(r.config.controls.map((c) => [Core.displayText(c.name), c.group]));
     assert.strictEqual(g.a1, 1); assert.strictEqual(g.a2, 1); assert.strictEqual(g.a3, 0);
     assert.strictEqual(g.b1, 0);                          // alone in its widget: no group (and never A's group 1)
@@ -191,7 +197,7 @@ const bin = (s) => Core.bytesToBinary(Buffer.from(s, "utf8"));
     let n = 0;
     for (const f of scan.configFiles) {
       if (!f.parsed.ok) continue;
-      const r = Core.convert([{ address: f.address, options: opts({ Address: f.address }), settings: f.parsed.settings, tabName: "", label: f.name }]);
+      const r = Core.convert([{ address: f.address, options: opts({ Address: f.address }), settings: f.parsed.settings, tabName: "", label: f.name }], { lang: "en" });
       assert(r.config.controls.length + r.skipped.length === f.parsed.settings.buttons.length, f.name);
       n++;
     }

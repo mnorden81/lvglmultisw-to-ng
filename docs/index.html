@@ -431,12 +431,13 @@ summary { cursor: pointer; }
     const warnings = [];
     const skipped = [];
     const warn = (level, text) => warnings.push({ level, text });
+    const L = (de, en) => (lang === "en" ? en : de);
     // Newer NG versions can set a local (logical) switch per control ("Set switch").
     const ngLocal = !!opts.ngLocal;
     const switchBase = Number.isInteger(opts.switchBase) ? opts.switchBase : 169; // SWSRC index of L01 (TX16S)
     const logical = opts.logicalInfo || null;
     const usedLocal = new Map();
-    if (!instances.length) throw new Error("no widgets selected");
+    if (!instances.length) throw new Error(lang === "en" ? "no widgets selected" : "keine Widgets gewählt");
 
     const first = instances[0];
     const o0 = first.options;
@@ -445,14 +446,14 @@ summary { cursor: pointer; }
     const protoOf = (o) => (o.CRSF ? 0 : o.SPort ? clamp(int(o.SPortProto, 1), 1, 3) : 0);
     const protocol = protoOf(o0);
     if (!o0.CRSF && !o0.SPort)
-      warn("warn", "CRSF and S.Port were both switched off in the old widget options, so it sent nothing itself (maybe SHM/mixer script or a plain UI). NG always sends; CRSF was chosen. Check the transport before use.");
+      warn("warn", L("CRSF und S.Port waren in den Optionen des alten Widgets beide aus, es hat also selbst nichts gesendet (vielleicht SHM/Mischerskript oder nur Bedienoberfläche). NG sendet immer; CRSF wurde gewählt. Vor dem Einsatz die Übertragung prüfen.", "CRSF and S.Port were both switched off in the old widget options, so it sent nothing itself (maybe SHM/mixer script or a plain UI). NG always sends; CRSF was chosen. Check the transport before use."));
     if (o0.CRSF && o0.SPort)
-      warn("warn", "The old widget sent CRSF and S.Port at the same time; NG supports one protocol per model, CRSF was chosen.");
+      warn("warn", L("Das alte Widget hat CRSF und S.Port gleichzeitig gesendet; NG kennt ein Protokoll pro Modell, CRSF wurde gewählt.", "The old widget sent CRSF and S.Port at the same time; NG supports one protocol per model, CRSF was chosen."));
     for (const inst of instances.slice(1)) {
       const o = inst.options;
       if (protoOf(o) !== protocol || (protocol > 0 && (o.SPortPhy !== o0.SPortPhy || o.SPortApp !== o0.SPortApp)))
-        warn("warn", inst.label + ": other transport settings than the first widget; NG uses one protocol per model, the first widget's settings were kept.");
-      if (o.Intervall !== o0.Intervall) warn("info", inst.label + ": different send interval; the first widget's interval was kept.");
+        warn("warn", inst.label + L(": andere Übertragungseinstellungen als das erste Widget; NG nutzt ein Protokoll pro Modell, die Einstellungen des ersten Widgets wurden übernommen.", ": other transport settings than the first widget; NG uses one protocol per model, the first widget's settings were kept."));
+      if (o.Intervall !== o0.Intervall) warn("info", inst.label + L(": anderes Sendeintervall; das Intervall des ersten Widgets wurde übernommen.", ": different send interval; the first widget's interval was kept."));
     }
     const interval = clamp(int(o0.Intervall, 100), 5, 1000);
 
@@ -460,11 +461,11 @@ summary { cursor: pointer; }
     const destination = clamp(int(settings0.commandBroadcastAddress, 0), 0, 255);
     for (const inst of instances.slice(1)) {
       if (clamp(int((inst.settings || {}).commandBroadcastAddress, 0), 0, 255) !== destination)
-        warn("warn", inst.label + ": different CRSF destination; the first widget's value was kept.");
+        warn("warn", inst.label + L(": anderes CRSF-Ziel; der Wert des ersten Widgets wurde übernommen.", ": different CRSF destination; the first widget's value was kept."));
     }
     const sendColors = instances.some((i) => int((i.settings || {}).activate_color_proto, 0) > 0) ? 1 : 0;
     if (sendColors && instances.some((i) => int((i.settings || {}).activate_color_proto, 0) === 0))
-      warn("info", "LED colors were enabled in only some widgets; NG has one setting for the whole model (enabled).");
+      warn("info", L("LED-Farben waren nur in einigen Widgets an; NG hat eine Einstellung für das ganze Modell (an).", "LED colors were enabled in only some widgets; NG has one setting for the whole model (enabled)."));
 
     const config = {
       header: {
@@ -521,7 +522,7 @@ summary { cursor: pointer; }
       if (nameCount[name] > 1) name = cutBytes(name, 28) + " " + (address);
       let columns = int(st.columns, 2);
       if (columns < 1 || columns > 4) {
-        warn("warn", inst.label + ": " + columns + " columns are not possible in NG (1..4); " + clamp(columns, 1, 4) + " used.");
+        warn("warn", inst.label + ": " + columns + L(" Spalten gehen in NG nicht (1..4); verwendet: ", " columns are not possible in NG (1..4); used: ") + clamp(columns, 1, 4) + ".");
         columns = clamp(columns, 1, 4);
       }
       const tab = { kind: "tab", id: ti + 1, name, address, columns, height: 0 };
@@ -533,20 +534,20 @@ summary { cursor: pointer; }
       const extMapped = [];
       const notSticky = [];
       const virtInput = [];
-      if (!buttons.length) warn("warn", inst.label + ": the old configuration contains no buttons.");
+      if (!buttons.length) warn("warn", inst.label + L(": die alte Konfiguration enthält keine Buttons.", ": the old configuration contains no buttons."));
       buttons.forEach((b, bi) => {
-        const label = inst.label + " / " + (b && b.name !== undefined ? displayText(String(b.name)) : "Output " + (bi + 1));
-        if (!b || typeof b !== "object") return void skipped.push({ label, reason: "invalid button record" });
+        const label = inst.label + " / " + (b && b.name !== undefined ? displayText(String(b.name)) : L("Ausgang ", "Output ") + (bi + 1));
+        if (!b || typeof b !== "object") return void skipped.push({ label, reason: L("ungültiger Button-Eintrag", "invalid button record") });
         const type = int(b.type, 1);
         const output = int(b.output, ((bi % 8) + 1));
         let bAddr = int(b.address, address);
-        if (type < 1 || type > 5) return void skip(label, "unknown control type " + type);
-        if (protocol === 1 && type === 5) return void skip(label, "sliders are not supported by S.Port WM");
-        if (protocol >= 2 && (type === 3 || type === 5)) return void skip(label, "3Pos controls and sliders are not supported by S.Port ACW");
-        if (output < 1 || output > 8) return void skip(label, "output " + output + " is outside 1..8");
-        if (bAddr < 0 || bAddr > 255) return void skip(label, "address " + bAddr + " is outside 0..255");
+        if (type < 1 || type > 5) return void skip(label, L("unbekannter Typ ", "unknown control type ") + type);
+        if (protocol === 1 && type === 5) return void skip(label, L("Schieberegler gehen nicht mit S.Port WM", "sliders are not supported by S.Port WM"));
+        if (protocol >= 2 && (type === 3 || type === 5)) return void skip(label, L("3-Positionen und Schieberegler gehen nicht mit S.Port ACW", "3Pos controls and sliders are not supported by S.Port ACW"));
+        if (output < 1 || output > 8) return void skip(label, L("Ausgang ", "output ") + output + L(" liegt außerhalb 1..8", " is outside 1..8"));
+        if (bAddr < 0 || bAddr > 255) return void skip(label, L("Adresse ", "address ") + bAddr + L(" liegt außerhalb 0..255", " is outside 0..255"));
         const endpoint = bAddr * 8 + output;
-        if (protocol >= 2 && endpoint > 255) return void skip(label, "ACW switch number " + endpoint + " exceeds 255");
+        if (protocol >= 2 && endpoint > 255) return void skip(label, L("ACW-Schaltnummer ", "ACW switch number ") + endpoint + L(" ist größer als 255", " exceeds 255"));
         let endpointFinal = endpoint;
         if (usedEndpoints.has(endpoint)) {
           // A widget with CRSF and S.Port both off sent nothing (it only set switches): its address/output has no
@@ -558,8 +559,8 @@ summary { cursor: pointer; }
               if (!usedEndpoints.has(a * 8 + output) && !(protocol >= 2 && a * 8 + output > 255)) moved = a;
           }
           if (moved === null)
-            return void skip(label, "address/output " + bAddr + "/" + output + " is already used by " + usedEndpoints.get(endpoint));
-          movedList.push(inst.label + " / " + displayText(String(b.name !== undefined ? b.name : "Output " + output)) + ": " + bAddr + "/" + output + " -> " + moved + "/" + output);
+            return void skip(label, L("Adresse/Ausgang ", "address/output ") + bAddr + "/" + output + L(" ist schon belegt von ", " is already used by ") + usedEndpoints.get(endpoint));
+          movedList.push(inst.label + " / " + displayText(String(b.name !== undefined ? b.name : L("Ausgang ", "Output ") + output)) + ": " + bAddr + "/" + output + " -> " + moved + "/" + output);
           bAddr = moved; endpointFinal = moved * 8 + output;
         }
         usedEndpoints.set(endpointFinal, label);
@@ -579,19 +580,19 @@ summary { cursor: pointer; }
           sportPwmOn: clamp(int(sp.pwm_on, 255), 0, 255),
         };
         if (ngLocal) rec.localSwitch = 0;
-        if (typeof b.name === "string" && rec.name !== b.name) warn("info", label + ": name was shortened or cleaned to fit NG limits.");
+        if (typeof b.name === "string" && rec.name !== b.name) warn("info", label + L(": Name wurde gekürzt oder bereinigt (Grenzen von NG).", ": name was shortened or cleaned to fit NG limits."));
         if (int(b.setVirtualInput, 0) > 0) virtInput.push(rec.name);
         const ext = int(b.external_switch, 0);
         if (ext !== 0) {
           let target = 0, why = "";
-          if (!ngLocal) why = "this NG version cannot set switches";
-          else if (ext < 0) why = "inverted switch";
-          else if (type === 5) why = "sliders cannot set a switch in NG";
-          else if (ext - switchBase + 1 < 1 || ext - switchBase + 1 > 64) why = "switch index " + ext + " is not L01..L64";
+          if (!ngLocal) why = L("diese NG-Version kann keine Schalter setzen", "this NG version cannot set switches");
+          else if (ext < 0) why = L("invertierter Schalter", "inverted switch");
+          else if (type === 5) why = L("Schieberegler können in NG keinen Schalter setzen", "sliders cannot set a switch in NG");
+          else if (ext - switchBase + 1 < 1 || ext - switchBase + 1 > 64) why = L("Schalternummer ", "switch index ") + ext + L(" ist nicht L01..L64", " is not L01..L64");
           else {
             target = ext - switchBase + 1;
-            if ([rec.switch, rec.activation].concat(type === 3 ? [rec.switch2] : []).some((v) => Math.abs(v) === ext)) { target = 0; why = "the switch is also this button's input"; }
-            else if (usedLocal.has(target)) { why = "L" + String(target).padStart(2, "0") + " already set by " + usedLocal.get(target); target = 0; }
+            if ([rec.switch, rec.activation].concat(type === 3 ? [rec.switch2] : []).some((v) => Math.abs(v) === ext)) { target = 0; why = L("der Schalter ist auch der Eingang dieses Buttons", "the switch is also this button's input"); }
+            else if (usedLocal.has(target)) { why = "L" + String(target).padStart(2, "0") + L(" schon gesetzt von ", " already set by ") + usedLocal.get(target); target = 0; }
           }
           if (target) {
             rec.localSwitch = target;
@@ -606,27 +607,27 @@ summary { cursor: pointer; }
 
       const names3 = (a) => a.slice(0, 3).map((n) => displayText(n)).join(", ") + (a.length > 3 ? ", ..." : "");
       if (extMapped.length)
-        warn("info", inst.label + ": " + extMapped.length + " button(s) set an EdgeTX switch ('external_switch'); now assigned as NG 'Set switch' (" + names3(extMapped) + ").");
+        warn("info", inst.label + ": " + extMapped.length + L(" Button(s) setzen einen EdgeTX-Schalter ('external_switch'); jetzt als NG 'Schalter setzen' zugeordnet (", " button(s) set an EdgeTX switch ('external_switch'); now assigned as NG 'Set switch' (") + names3(extMapped) + ").");
       if (notSticky.length) {
         const u = [...new Set(notSticky)];
-        warn("warn", inst.label + ": " + (logical && logical.count ? "these switches are not 'Sticky' in the model: " : "the model has no logical switches; create them as 'Sticky': ") + u.slice(0, 8).join(", ") + (u.length > 8 ? ", ..." : "") + ". NG needs Sticky logical switches.");
+        warn("warn", inst.label + ": " + (logical && logical.count ? L("diese Schalter sind im Modell nicht 'Sticky': ", "these switches are not 'Sticky' in the model: ") : L("das Modell hat keine logischen Schalter; als 'Sticky' anlegen: ", "the model has no logical switches; create them as 'Sticky': ")) + u.slice(0, 8).join(", ") + (u.length > 8 ? ", ..." : "") + L(". NG braucht logische Schalter vom Typ Sticky.", ". NG needs Sticky logical switches."));
       }
       if (extSwitch.length)
-        warn("warn", inst.label + ": " + extSwitch.length + " button(s) set an EdgeTX logical/virtual switch ('external_switch': " + names3(extSwitch) + ") that was not transferred. Mixes or sounds that depend on those switches will no longer be triggered" + (ngLocal ? "; assign them with 'Set switch' in the NG control editor." : "; newer NG versions can do this."));
+        warn("warn", inst.label + ": " + extSwitch.length + L(" Button(s) setzen einen logischen/virtuellen EdgeTX-Schalter ('external_switch': ", " button(s) set an EdgeTX logical/virtual switch ('external_switch': ") + names3(extSwitch) + L("), der nicht übernommen wurde. Mischer oder Sounds, die davon abhängen, werden nicht mehr ausgelöst", ") that was not transferred. Mixes or sounds that depend on those switches will no longer be triggered") + (ngLocal ? L("; im NG-Elementeditor mit 'Schalter setzen' zuordnen.", "; assign them with 'Set switch' in the NG control editor.") : L("; neuere NG-Versionen können das.", "; newer NG versions can do this.")));
       if (virtInput.length)
-        warn("warn", inst.label + ": " + virtInput.length + " button(s) set a virtual input (" + names3(virtInput) + "). NG does not support this yet.");
+        warn("warn", inst.label + ": " + virtInput.length + L(" Button(s) setzen einen virtuellen Eingang (", " button(s) set a virtual input (") + names3(virtInput) + L("). NG kann das noch nicht.", "). NG does not support this yet."));
       // unsupported features at widget level
       const tele = Array.isArray(st.telemActions) ? st.telemActions.filter((a) => a && int(a.switch, 0) !== 0) : [];
-      if (tele.length) warn("warn", inst.label + ": " + tele.length + " telemetry action(s) are configured; NG does not support them yet (dropped).");
-      if (int(st.activate_vswitches, 0) > 0) warn("warn", inst.label + ": virtual switches were activated; NG does not support them yet (dropped).");
-      if (inst.options && inst.options.ShmEncoding) warn("warn", inst.label + ": SHM encoding was enabled; NG does not support it yet (dropped).");
-      if (int(st.statusPassthru, 0) > 0) warn("info", inst.label + ": status passthrough is not supported by NG (dropped).");
+      if (tele.length) warn("warn", inst.label + ": " + tele.length + L(" Telemetrie-Aktion(en) eingerichtet; NG kann das noch nicht (entfällt).", " telemetry action(s) are configured; NG does not support them yet (dropped)."));
+      if (int(st.activate_vswitches, 0) > 0) warn("warn", inst.label + L(": virtuelle Schalter waren aktiviert; NG kann das noch nicht (entfällt).", ": virtual switches were activated; NG does not support them yet (dropped)."));
+      if (inst.options && inst.options.ShmEncoding) warn("warn", inst.label + L(": SHM-Kodierung war an; NG kann das noch nicht (entfällt).", ": SHM encoding was enabled; NG does not support it yet (dropped)."));
+      if (int(st.statusPassthru, 0) > 0) warn("info", inst.label + L(": Status-Durchleitung kennt NG nicht (entfällt).", ": status passthrough is not supported by NG (dropped)."));
     });
 
     if (regrouped.length)
-      warn("info", "Exclusive groups are global per model in NG, but per widget in the old version: " + [...new Set(regrouped)].join(", ") + " (in a later tab) were renumbered so they do not join groups of another tab.");
+      warn("info", L("Exklusive Gruppen gelten in NG für das ganze Modell, im alten Widget nur pro Widget: ", "Exclusive groups are global per model in NG, but per widget in the old version: ") + [...new Set(regrouped)].join(", ") + L(" (in einem späteren Tab) wurden umnummeriert, damit sie sich nicht mit Gruppen eines anderen Tabs verbinden.", " (in a later tab) were renumbered so they do not join groups of another tab."));
     if (movedList.length)
-      warn("info", movedList.length + " button(s) of a widget that sent nothing (CRSF and S.Port off) were moved to a free address because NG does not allow the same address/output twice: " + movedList.slice(0, 3).join("; ") + (movedList.length > 3 ? "; ..." : "") + ". NG itself always sends; address and destination of this model are not meaningful on the wire.");
+      warn("info", movedList.length + L(" Button(s) eines Widgets, das nichts gesendet hat (CRSF und S.Port aus), wurden auf eine freie Adresse verschoben, weil NG Adresse/Ausgang nicht doppelt erlaubt: ", " button(s) of a widget that sent nothing (CRSF and S.Port off) were moved to a free address because NG does not allow the same address/output twice: ") + movedList.slice(0, 3).join("; ") + (movedList.length > 3 ? "; ..." : "") + L(". NG selbst sendet immer; Adresse und Ziel dieses Modells haben auf der Leitung keine Bedeutung.", ". NG itself always sends; address and destination of this model are not meaningful on the wire."));
 
     function skip(label, reason) {
       skipped.push({ label, reason });
@@ -827,24 +828,25 @@ summary { cursor: pointer; }
   function build(model, scanResult, opts) {
     const chosen = [];
     const messages = [];
+    const L = (de, en) => (opts && opts.lang === "en" ? en : de);
     for (const inst of model.instances) {
       if (!inst.include) continue;
       const f = scanResult.configFiles.find((c) => c.name === inst.file);
       if (!f) {
-        messages.push("Address " + inst.address + ": no configuration file selected.");
+        messages.push(L("Adresse ", "Address ") + inst.address + L(": keine Konfigurationsdatei gewählt.", ": no configuration file selected."));
         continue;
       }
       if (!f.parsed.ok) {
-        messages.push(f.name + ": cannot be used (" + f.parsed.error + ").");
+        messages.push(f.name + L(": nicht verwendbar (", ": cannot be used (") + f.parsed.error + ").");
         continue;
       }
       chosen.push({
         address: inst.address, options: inst.options, settings: f.parsed.settings,
         tabName: inst.tabName,
-        label: "Address " + inst.address + " (" + f.name + ")",
+        label: L("Adresse ", "Address ") + inst.address + " (" + f.name + ")",
       });
     }
-    if (!chosen.length) return { ok: false, messages: messages.length ? messages : ["No usable old configuration selected."] };
+    if (!chosen.length) return { ok: false, messages: messages.length ? messages : [L("Keine verwendbare alte Konfiguration gewählt.", "No usable old configuration selected.")] };
     let conv;
     try {
       conv = Core.convert(
@@ -989,7 +991,11 @@ summary { cursor: pointer; }
       nothingSelected: "Nothing selected.",
     },
   };
-  let lang = (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
+  // German unless the browser prefers another language; a choice made with the button is remembered
+  // (shared with the editor page).
+  let lang = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "de"])
+    .some((l) => String(l).toLowerCase().startsWith("de")) ? "de" : "en";
+  try { lang = localStorage.getItem("msw.lang") || lang; } catch (e) { /* no storage */ }
   const tr = (k, v) => {
     let s = (TEXT[lang][k] !== undefined ? TEXT[lang][k] : k);
     if (v) for (const [a, b] of Object.entries(v)) s = s.replace("{" + a + "}", b);
@@ -1272,14 +1278,15 @@ summary { cursor: pointer; }
   }
 
   function makeReport(models) {
-    const out = ["MultiSwitch migration report", ""];
+    const L = (de, en) => (lang === "en" ? en : de);
+    const out = [L("MultiSwitch-Migrationsbericht", "MultiSwitch migration report"), ""];
     for (const m of models) {
       out.push("== " + m.name + " (" + m.file + ")");
       const b = S.built.get(m);
-      if (!b || !b.ok) { out.push("  not possible: " + (b ? b.messages.join(" ") : "") , ""); continue; }
-      out.push("  target: " + b.path + "  generation " + b.plan.generation + (b.plan.replaces ? " (replaces existing config)" : ""));
-      b.conv.config.tabs.forEach((t) => out.push("  tab '" + Core.displayText(t.name) + "' address " + t.address + ", " + b.conv.config.controls.filter((c) => c.tab === t.id).length + " controls"));
-      b.conv.skipped.forEach((s) => out.push("  NOT MIGRATED: " + Core.displayText(s.label) + " - " + s.reason));
+      if (!b || !b.ok) { out.push(L("  nicht möglich: ", "  not possible: ") + (b ? b.messages.join(" ") : "") , ""); continue; }
+      out.push(L("  Ziel: ", "  target: ") + b.path + L("  Generation ", "  generation ") + b.plan.generation + (b.plan.replaces ? L(" (ersetzt vorhandene Konfiguration)", " (replaces existing config)") : ""));
+      b.conv.config.tabs.forEach((t) => out.push("  Tab '" + Core.displayText(t.name) + L("' Adresse ", "' address ") + t.address + ", " + b.conv.config.controls.filter((c) => c.tab === t.id).length + L(" Elemente", " controls")));
+      b.conv.skipped.forEach((s) => out.push(L("  NICHT ÜBERNOMMEN: ", "  NOT MIGRATED: ") + Core.displayText(s.label) + " - " + s.reason));
       b.messages.concat(b.conv.warnings.map((w) => "[" + w.level + "] " + w.text)).forEach((t) => out.push("  " + Core.displayText(t)));
       out.push("");
     }
@@ -1300,7 +1307,7 @@ summary { cursor: pointer; }
 
   function init() {
     setStaticTexts();
-    $("langBtn").addEventListener("click", () => { lang = lang === "de" ? "en" : "de"; setStaticTexts(); if (S.scan) { rebuild(); render(); } });
+    $("langBtn").addEventListener("click", () => { lang = lang === "de" ? "en" : "de"; try { localStorage.setItem("msw.lang", lang); } catch (e) { /* no storage */ } setStaticTexts(); if (S.scan) { rebuild(); render(); } });
     const hasFsa = typeof window.showDirectoryPicker === "function";
     $("btnRw").disabled = !hasFsa;
     $("btnRw").addEventListener("click", async () => {

@@ -99,7 +99,11 @@
       nothingSelected: "Nothing selected.",
     },
   };
-  let lang = (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
+  // German unless the browser prefers another language; a choice made with the button is remembered
+  // (shared with the editor page).
+  let lang = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "de"])
+    .some((l) => String(l).toLowerCase().startsWith("de")) ? "de" : "en";
+  try { lang = localStorage.getItem("msw.lang") || lang; } catch (e) { /* no storage */ }
   const tr = (k, v) => {
     let s = (TEXT[lang][k] !== undefined ? TEXT[lang][k] : k);
     if (v) for (const [a, b] of Object.entries(v)) s = s.replace("{" + a + "}", b);
@@ -382,14 +386,15 @@
   }
 
   function makeReport(models) {
-    const out = ["MultiSwitch migration report", ""];
+    const L = (de, en) => (lang === "en" ? en : de);
+    const out = [L("MultiSwitch-Migrationsbericht", "MultiSwitch migration report"), ""];
     for (const m of models) {
       out.push("== " + m.name + " (" + m.file + ")");
       const b = S.built.get(m);
-      if (!b || !b.ok) { out.push("  not possible: " + (b ? b.messages.join(" ") : "") , ""); continue; }
-      out.push("  target: " + b.path + "  generation " + b.plan.generation + (b.plan.replaces ? " (replaces existing config)" : ""));
-      b.conv.config.tabs.forEach((t) => out.push("  tab '" + Core.displayText(t.name) + "' address " + t.address + ", " + b.conv.config.controls.filter((c) => c.tab === t.id).length + " controls"));
-      b.conv.skipped.forEach((s) => out.push("  NOT MIGRATED: " + Core.displayText(s.label) + " - " + s.reason));
+      if (!b || !b.ok) { out.push(L("  nicht möglich: ", "  not possible: ") + (b ? b.messages.join(" ") : "") , ""); continue; }
+      out.push(L("  Ziel: ", "  target: ") + b.path + L("  Generation ", "  generation ") + b.plan.generation + (b.plan.replaces ? L(" (ersetzt vorhandene Konfiguration)", " (replaces existing config)") : ""));
+      b.conv.config.tabs.forEach((t) => out.push("  Tab '" + Core.displayText(t.name) + L("' Adresse ", "' address ") + t.address + ", " + b.conv.config.controls.filter((c) => c.tab === t.id).length + L(" Elemente", " controls")));
+      b.conv.skipped.forEach((s) => out.push(L("  NICHT ÜBERNOMMEN: ", "  NOT MIGRATED: ") + Core.displayText(s.label) + " - " + s.reason));
       b.messages.concat(b.conv.warnings.map((w) => "[" + w.level + "] " + w.text)).forEach((t) => out.push("  " + Core.displayText(t)));
       out.push("");
     }
@@ -410,7 +415,7 @@
 
   function init() {
     setStaticTexts();
-    $("langBtn").addEventListener("click", () => { lang = lang === "de" ? "en" : "de"; setStaticTexts(); if (S.scan) { rebuild(); render(); } });
+    $("langBtn").addEventListener("click", () => { lang = lang === "de" ? "en" : "de"; try { localStorage.setItem("msw.lang", lang); } catch (e) { /* no storage */ } setStaticTexts(); if (S.scan) { rebuild(); render(); } });
     const hasFsa = typeof window.showDirectoryPicker === "function";
     $("btnRw").disabled = !hasFsa;
     $("btnRw").addEventListener("click", async () => {
