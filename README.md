@@ -1,117 +1,126 @@
-# lvglMultiSw → lvglMultiSwNG configuration converter
+# lvglMultiSw → lvglMultiSwNG: Konverter und Editor
 
-**Tool:** https://mnorden81.github.io/lvglmultisw-to-ng/ (runs entirely in your browser, nothing is uploaded)
+**Deutsch** | [English](README.en.md)
 
-Migrates the saved configuration of the old EdgeTX widget `lvglMultiSw` ("MultiSwE/L") to the new
-`lvglMultiSwNG` widget by Wilhelm Meier ([wimalopaan/LUA](https://github.com/wimalopaan/LUA)).
+**Konverter:** https://mnorden81.github.io/lvglmultisw-to-ng/ ·
+**Editor:** https://mnorden81.github.io/lvglmultisw-to-ng/editor.html
+(beide laufen komplett im Browser, es wird nichts hochgeladen; Deutsch/Englisch umschaltbar)
 
-## What it does
+Übernimmt die gespeicherte Konfiguration des alten EdgeTX-Widgets `lvglMultiSw` („MultiSwE/L“) in das neue
+Widget `lvglMultiSwNG` von Wilhelm Meier ([wimalopaan/LUA](https://github.com/wimalopaan/LUA)) und bearbeitet
+NG-Konfigurationen am PC.
 
-* Reads `MODELS/*.yml` and `WIDGETS/lvglMultiSw/<Model>_<Address>.lua` from the SD card (or a backup of it).
-* Finds every old widget of a model together with its widget options (CRSF/S.Port, interval, ...).
-* Several old widgets of one model become **tabs** of one NG configuration, because NG keeps exactly one
-  configuration per model. You choose which widgets to take, the tab names and the tab order.
-* Writes `model_<hex(model file name)>.a.lua`. An existing NG configuration is only replaced after
-  confirmation, with a higher generation, in the other of the two slots.
-* Old files and model files are never modified. The old file format is parsed, never executed.
-* Chrome/Edge write directly to the card (File System Access API). Other browsers download a ZIP.
-* The NG target folder (`models/` or next to the code) is detected from the installed NG version.
+## Was der Konverter macht
 
-After the conversion, place the "MultiSw NG" widget instead of "MultiSwE/L" on the model's screen.
-The tool does not change model files.
+* Liest `MODELS/*.yml` und `WIDGETS/lvglMultiSw/<Modell>_<Adresse>.lua` von der SD-Karte (oder einer Sicherung davon).
+* Findet jedes alte Widget eines Modells mit seinen Widget-Optionen (CRSF/S.Port, Intervall, ...).
+* Mehrere alte Widgets eines Modells werden zu **Tabs** einer NG-Konfiguration, weil NG pro Modell genau eine
+  Konfiguration kennt. Du wählst, welche Widgets übernommen werden, die Tab-Namen und die Reihenfolge.
+* Schreibt `model_<hex(Modelldateiname)>.a.lua`. Eine vorhandene NG-Konfiguration wird nur nach Bestätigung ersetzt,
+  mit höherer Generation, im jeweils anderen der beiden Speicherplätze.
+* Alte Dateien und Modelldateien werden nie verändert. Das alte Dateiformat wird gelesen, nie ausgeführt.
+* Chrome/Edge schreiben direkt auf die Karte (File System Access API). Andere Browser laden ein ZIP herunter.
+* Der NG-Zielordner (`models/` oder neben dem Code) wird an der installierten NG-Version erkannt.
 
-## Editor: edit an NG configuration on the PC
+Danach im Modell das Widget „MultiSw NG“ statt „MultiSwE/L“ auf den Bildschirm legen.
+Das Werkzeug ändert keine Modelldateien.
 
-**Editor:** https://mnorden81.github.io/lvglmultisw-to-ng/editor.html (German/English, runs entirely in your browser)
+## Editor: NG-Konfiguration am PC bearbeiten
 
-Edits the existing `lvglMultiSwNG` configuration of a model directly on the radio's SD card:
+Bearbeitet die vorhandene `lvglMultiSwNG`-Konfiguration eines Modells direkt auf der SD-Karte des Senders:
 
-1. Connect the radio by USB and choose *USB Storage (SD)*.
-2. Open the editor in Chrome or Edge, click *Open SD card* and select the root folder of the card.
-3. Choose a model. The editor shows the widget roughly as on a 480 × 272 radio and lets you change
-   general settings (name, protocol, destination, interval, LED colours), tabs (name, address, columns, height)
-   and buttons (name, type, output, address, texts, colours, font, group, image, visible), their order, add and delete.
-   *Sample card* shows everything without a radio.
-4. *Save to SD* copies the current `model_<hex>.a.lua` / `.b.lua` to `/PIPERPILOT/Sicherung/<date>/`, checks the
-   configuration with the rules of the widget's `config.lua`, writes the **other** slot with generation + 1 (the
-   widget loads the newest valid slot, the previous one stays as fallback) and reads the file back.
+1. Sender per USB anstecken und *USB-Speicher (SD)* wählen.
+2. Editor in Chrome oder Edge öffnen, *SD-Karte öffnen* klicken und das Hauptverzeichnis der Karte wählen.
+3. Modell wählen. Der Editor zeigt das Widget ungefähr wie auf einem 480 × 272-Sender, mit denselben Formen
+   (Button eckig, Taster rund, Schalter als Kippschalter, 3-Positionen, Schieberegler). Änderbar sind
+   Allgemein (Name, Protokoll, Ziel, Intervall, LED-Farben), Tabs (Name, Adresse, Spalten, Höhe) und
+   Buttons (Name, Typ, Ausgang, Adresse, Texte, Farben, Schrift, Gruppe, Bild, sichtbar), die Reihenfolge,
+   neu und löschen. *Beispielkarte* zeigt alles auch ohne Sender.
+4. *Auf SD speichern* kopiert die bisherigen `model_<hex>.a.lua` / `.b.lua` nach `/PIPERPILOT/Sicherung/<Datum>/`,
+   prüft mit den Regeln aus `config.lua` des Widgets, schreibt den **anderen** Speicherplatz mit Generation + 1
+   (das Widget lädt den neuesten gültigen Platz, der vorige bleibt als Rückfall) und liest die Datei zurück.
 
-Switch and source assignments are internal numbers of the radio: the editor shows and keeps them but does not
-change them; assign them on the radio. Model files are never changed. Fields of newer NG versions
-(local switches) are only written when the installed `config.lua` knows them. Other browsers can use
-*Read SD card only* and copy the generated file. Not yet tested on a radio: check the model on the ground first.
+Schalter- und Quellenzuordnungen sind interne Nummern des Senders: Der Editor zeigt und behält sie, ändert sie
+aber nicht; zugeordnet werden sie am Sender. Modelldateien werden nie verändert. Felder neuerer NG-Versionen
+(lokale Schalter) werden nur geschrieben, wenn die installierte `config.lua` sie kennt. Andere Browser können
+*SD-Karte nur lesen* nutzen und die erzeugte Datei kopieren. Noch nicht am Sender getestet: das Modell zuerst am
+Boden prüfen.
 
-## On the radio: EdgeTX tool script
+## Am Sender: EdgeTX-Toolskript
 
-[`edgetx/SCRIPTS/TOOLS/msw2ng.lua`](edgetx/SCRIPTS/TOOLS/msw2ng.lua) does the conversion directly on the radio:
+[`edgetx/SCRIPTS/TOOLS/msw2ng.lua`](edgetx/SCRIPTS/TOOLS/msw2ng.lua) macht die Umwandlung direkt am Sender:
 
-1. Copy `msw2ng.lua` to `/SCRIPTS/TOOLS/` on the SD card (lvglMultiSwNG must be installed).
-2. Open *SYSTEM → Tools → MultiSw -> NG*. The tool reads the SD card and lists **all old configurations**
-   (`WIDGETS/lvglMultiSw/<Model>_<Address>.lua`) with the model each one belongs to, or `?` if no model has that
-   name any more, and marks unusable (empty or truncated) files.
-3. Check the configurations to convert: ENTER toggles one, the first line checks all assigned ones.
-4. ENTER long (or PAGE, or tapping `>`) opens the settings of a configuration, i.e. the relation old → new:
-   * target model (needed for renamed models) and NG tab address,
-   * for all tabs of that target model: protocol (CRSF, S.Port WM, ACW 1.5, ACW 1.4), interval, CRSF destination,
-     S.Port physical and app ID.
+1. `msw2ng.lua` nach `/SCRIPTS/TOOLS/` auf die SD-Karte kopieren (lvglMultiSwNG muss installiert sein).
+2. *SYSTEM → Tools → MultiSw -> NG* öffnen. Das Tool liest die SD-Karte und listet **alle alten Konfigurationen**
+   (`WIDGETS/lvglMultiSw/<Modell>_<Adresse>.lua`) mit dem zugehörigen Modell, oder `?`, wenn kein Modell mehr so
+   heißt, und markiert unbrauchbare (leere oder abgeschnittene) Dateien.
+3. Zu übernehmende Konfigurationen ankreuzen: ENTER schaltet eine um, die erste Zeile kreuzt alle zugeordneten an.
+4. ENTER lang (oder PAGE, oder Tippen auf `>`) öffnet die Einstellungen einer Konfiguration, also die Zuordnung alt → neu:
+   * Zielmodell (nötig bei umbenannten Modellen) und NG-Tab-Adresse,
+   * für alle Tabs dieses Zielmodells: Protokoll (CRSF, S.Port WM, ACW 1.5, ACW 1.4), Intervall, CRSF-Ziel,
+     S.Port Physical- und App-ID.
 
-   Defaults come from the old widget options in the model file (`destination` from `commandBroadcastAddress`).
-   If the old widget is no longer on the model's screens, the defaults are used and the report says so.
-5. Select *Convert checked*. All checked configurations of one model become tabs (ordered by tab address) of
-   that model's NG configuration, written where the installed NG version expects it. An existing NG
-   configuration is only replaced after confirmation, into the other slot, so the previous one stays as fallback.
-6. Each written file is checked with the installed NG widget's own `config.lua`/`storage.lua`. The report lists
-   everything that was not migrated (rotary scrolls).
+   Vorgaben kommen aus den Optionen des alten Widgets in der Modelldatei (`destination` aus `commandBroadcastAddress`).
+   Liegt das alte Widget nicht mehr auf einem Bildschirm des Modells, gelten die Standardwerte und der Bericht sagt das.
+5. *Angekreuzte umwandeln* wählen. Alle angekreuzten Konfigurationen eines Modells werden Tabs (sortiert nach
+   Tab-Adresse) der NG-Konfiguration dieses Modells, geschrieben dorthin, wo die installierte NG-Version sie
+   erwartet. Eine vorhandene NG-Konfiguration wird nur nach Bestätigung ersetzt, in den anderen Speicherplatz,
+   so bleibt die vorige als Rückfall erhalten.
+6. Jede geschriebene Datei wird mit `config.lua`/`storage.lua` des installierten NG-Widgets geprüft. Der Bericht
+   listet alles, was nicht übernommen wurde (mit dem Drehgeber scrollen).
 
-Then place "MultiSw NG" instead of "MultiSwE/L" in those models. If an NG widget was already on the loaded model,
-reload the model. The texts are German on a German radio, otherwise English.
+Dann in diesen Modellen „MultiSw NG“ statt „MultiSwE/L“ einsetzen. War schon ein NG-Widget im geladenen Modell,
+das Modell neu laden. Die Texte sind auf einem deutschen Sender deutsch, sonst englisch.
 
-Old files are never run as code: only literal table syntax passes a check before a file is loaded with an empty
-environment. The work is split into small steps per frame to stay within EdgeTX's CPU limit per script call
-(the tests check every call against an instruction budget).
+Alte Dateien werden nie als Code ausgeführt: Nur reine Tabellen-Syntax besteht eine Prüfung, bevor eine Datei mit
+leerer Umgebung geladen wird. Die Arbeit ist in kleine Schritte pro Durchlauf aufgeteilt, damit das CPU-Limit von
+EdgeTX pro Skriptaufruf eingehalten wird (die Tests prüfen jeden Aufruf gegen ein Befehlsbudget).
 
-## Not migrated
+## Nicht übernommen
 
-The tools report these per button/tab:
+Die Werkzeuge melden pro Button/Tab:
 
-* EdgeTX logical/virtual switches set by buttons (`external_switch`): newer NG versions can set local switches
-  (`Set switch`, L01..L64 Sticky / VS01..VS64). The EdgeTX script assigns them automatically when the installed NG
-  supports it (it resolves the switch index with `getSwitchName` on the radio, activates used VS switches and keeps
-  sliders, duplicates and self-feeding assignments out). The browser tool cannot ask the radio for switch names; for a
-  newer NG it assumes the TX16S numbering (index 169 = L01, checked against Sticky switches L01..L64 in the model
-  file) and assigns logical switches L01..L64 the same way. VS switches and anything else are only reported;
-  for an older NG the switches are only reported.
-* not supported by NG yet: virtual inputs, telemetry actions, SHM encoding, status passthrough
-* controls that violate NG rules (duplicate address/output across tabs, sliders with S.Port WM, 3Pos/sliders with ACW)
+* Logische/virtuelle EdgeTX-Schalter, die Buttons setzen (`external_switch`): Neuere NG-Versionen können lokale
+  Schalter setzen (`Schalter setzen`, L01..L64 Sticky / VS01..VS64). Das EdgeTX-Skript ordnet sie automatisch zu,
+  wenn das installierte NG das kann (es ermittelt die Schalternummer mit `getSwitchName` am Sender, aktiviert
+  benutzte VS-Schalter und lässt Schieberegler, Doppelte und Selbstbezüge weg). Das Browser-Werkzeug kann den Sender
+  nicht nach Schalternamen fragen; für ein neueres NG nimmt es die TX16S-Nummerierung an (Nummer 169 = L01, geprüft
+  gegen Sticky-Schalter L01..L64 in der Modelldatei) und ordnet logische Schalter L01..L64 genauso zu.
+  VS-Schalter und alles andere werden nur gemeldet; bei einem älteren NG werden die Schalter nur gemeldet.
+* von NG noch nicht unterstützt: virtuelle Eingänge, Telemetrie-Aktionen, SHM-Kodierung, Status-Durchleitung
+* Elemente, die gegen NG-Regeln verstoßen (Adresse/Ausgang doppelt über Tabs, Schieberegler mit S.Port WM,
+  3-Positionen/Schieberegler mit ACW)
 
-Mapping notes: the CRSF destination comes from the old `commandBroadcastAddress`; the old widget option
-`Address` becomes the tab address.
+Zuordnung: Das CRSF-Ziel kommt aus dem alten `commandBroadcastAddress`; die alte Widget-Option `Address` wird zur
+Tab-Adresse.
 
-## Status
+## Stand
 
-Tested against a real TX16S SD card backup, and the generated files load cleanly with the real
-`storage.lua`/`config.lua` of `lvglMultiSwNG`. **Not yet tested on a radio** — please check a converted model
-on the ground first. Feedback and sample configurations are welcome as issues.
+Getestet mit einer echten TX16S-SD-Kartensicherung; die erzeugten Dateien laden sauber mit der echten
+`storage.lua`/`config.lua` von `lvglMultiSwNG`. **Noch nicht am Sender getestet**: ein umgewandeltes Modell bitte
+zuerst am Boden prüfen. Rückmeldungen und Beispielkonfigurationen gerne als Issue.
 
-## Development
-
-```
-node build.js                      # inlines src/*.js into docs/index.html and docs/editor.html (GitHub Pages)
-node test/editor.test.js out-dir   # editor file format tests; validate with test/validate_ng.py <NG dir> out-dir
-test/all.sh "/path/to/SD-card"     # needs node, python3 + lupa, and jsdom in /tmp/jsd
-```
-
-`src/core.js` parsers, mapping and writer · `src/scan.js` card scan and write plan · `src/app.js` UI.
-
-The EdgeTX script is a Lua port of `src/core.js`. Its tests run the script with
-[fengari](https://fengari.io/) in a browser against an in-memory SD card with mocked EdgeTX APIs, check that
-it writes byte-identical files to `src/core.js`, and load the result with the real NG `config.lua`/`storage.lua`:
+## Entwicklung
 
 ```
-test/edgetx/build.sh "/path/to/WIDGETS/lvglMultiSwNG" test-out/edgetx-test.html
-# serve test-out/ over http://localhost and open the page: the title says PASSED or FAILED
+node build.js                      # baut src/*.js in docs/index.html und docs/editor.html ein (GitHub Pages)
+node test/editor.test.js out-dir   # Tests des Editor-Dateiformats; prüfen mit test/validate_ng.py <NG-Ordner> out-dir
+test/all.sh "/pfad/zur/SD-Karte"   # braucht node, python3 + lupa und jsdom in /tmp/jsd
 ```
 
-## License
+`src/core.js` Parser, Zuordnung und Schreiben · `src/scan.js` Kartensuche und Schreibplan · `src/app.js` Oberfläche
+des Konverters · `src/ngfile.js` NG-Dateiformat und Regeln · `src/editor.js` Oberfläche des Editors.
 
-GPL-3.0-or-later, like the widgets it migrates between. See `LICENSE`.
+Das EdgeTX-Skript ist eine Lua-Portierung von `src/core.js`. Seine Tests führen das Skript mit
+[fengari](https://fengari.io/) im Browser gegen eine SD-Karte im Speicher mit nachgebildeten EdgeTX-Funktionen aus,
+prüfen, dass es byte-gleiche Dateien wie `src/core.js` schreibt, und laden das Ergebnis mit der echten NG
+`config.lua`/`storage.lua`:
+
+```
+test/edgetx/build.sh "/pfad/zu/WIDGETS/lvglMultiSwNG" test-out/edgetx-test.html
+# test-out/ über http://localhost ausliefern und die Seite öffnen: der Titel zeigt PASSED oder FAILED
+```
+
+## Lizenz
+
+GPL-3.0-or-later, wie die Widgets, zwischen denen umgewandelt wird. Siehe `LICENSE`.
