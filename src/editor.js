@@ -70,8 +70,9 @@
     "p.sliderLocal": "%s: Schieberegler kann keinen lokalen Schalter setzen", "p.acwNumber": "%s: ACW-Schaltnummer muss 1…255 sein",
     "p.dupOutput": "%s: Adresse %s / Ausgang %s schon belegt von „%s“", "p.dupLocal": "%s: lokaler Schalter doppelt", "p.switchOnTab": "%s: Schalter schon einem Tab zugewiesen",
   };
-  let lang = (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
-  try { lang = localStorage.getItem("msweditor.lang") || lang; } catch (e) { /* no storage */ }
+  let lang = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "de"])
+    .some((l) => String(l).toLowerCase().startsWith("de")) ? "de" : "en";
+  try { lang = localStorage.getItem("msw.lang") || lang; } catch (e) { /* no storage */ }
   function t(k, ...a) {
     let s = lang === "en" ? (EN[k] !== undefined ? EN[k] : k) : (DE[k] !== undefined ? DE[k] : k);
     for (const v of a) s = s.replace(/%[sd]/, String(v));
@@ -509,7 +510,7 @@
   });
   $("#langBtn").addEventListener("click", () => {
     lang = lang === "de" ? "en" : "de";
-    try { localStorage.setItem("msweditor.lang", lang); } catch (e) { /* no storage */ }
+    try { localStorage.setItem("msw.lang", lang); } catch (e) { /* no storage */ }
     render();
     if (!fs) say(t("Bitte zuerst die SD-Karte öffnen: Sender per USB anstecken, „USB-Speicher (SD)“ wählen, dann hier „SD-Karte öffnen“ und das Hauptverzeichnis der Karte wählen."));
   });

@@ -123,24 +123,25 @@
   function build(model, scanResult, opts) {
     const chosen = [];
     const messages = [];
+    const L = (de, en) => (opts && opts.lang === "en" ? en : de);
     for (const inst of model.instances) {
       if (!inst.include) continue;
       const f = scanResult.configFiles.find((c) => c.name === inst.file);
       if (!f) {
-        messages.push("Address " + inst.address + ": no configuration file selected.");
+        messages.push(L("Adresse ", "Address ") + inst.address + L(": keine Konfigurationsdatei gewählt.", ": no configuration file selected."));
         continue;
       }
       if (!f.parsed.ok) {
-        messages.push(f.name + ": cannot be used (" + f.parsed.error + ").");
+        messages.push(f.name + L(": nicht verwendbar (", ": cannot be used (") + f.parsed.error + ").");
         continue;
       }
       chosen.push({
         address: inst.address, options: inst.options, settings: f.parsed.settings,
         tabName: inst.tabName,
-        label: "Address " + inst.address + " (" + f.name + ")",
+        label: L("Adresse ", "Address ") + inst.address + " (" + f.name + ")",
       });
     }
-    if (!chosen.length) return { ok: false, messages: messages.length ? messages : ["No usable old configuration selected."] };
+    if (!chosen.length) return { ok: false, messages: messages.length ? messages : [L("Keine verwendbare alte Konfiguration gewählt.", "No usable old configuration selected.")] };
     let conv;
     try {
       conv = Core.convert(

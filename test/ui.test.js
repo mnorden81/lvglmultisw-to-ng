@@ -34,7 +34,7 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
     const c = card("Dusseldorf-HF");
     assert.strictEqual(c.querySelectorAll(".inst").length, 2);
     assert(!c.textContent.includes("Nicht übernommen"));
-    assert(/sent nothing/.test(c.textContent) && /moved to a free address/.test(c.textContent));
+    assert(/nichts gesendet/.test(c.textContent) && /freie Adresse verschoben/.test(c.textContent));
     assert(/logical\/virtual switch/.test(c.textContent));
   });
   await test("models without a usable file are disabled and say why (ELRS)", () => {
