@@ -44,14 +44,27 @@ input[type=checkbox]{width:22px;min-height:22px}
 .tabs button{min-height:0;border:0;padding:3px 10px;font-size:1em;background:transparent;color:#0c3f5f;font-weight:600;flex:none}
 .tabs button.on{background:#0c3f5f;color:#fff}
 .grid{flex:1;display:grid;padding:5px;align-content:start;overflow:auto}
-.ctl{padding:4px 6px;min-height:2.6em;cursor:pointer;display:flex;flex-direction:column;justify-content:center;text-align:center;position:relative;border-radius:3px;line-height:1.15}
+.ctl{min-height:2.6em;cursor:pointer;display:flex;align-items:stretch;gap:3px;border-radius:4px;line-height:1.15}
 .ctl.sel{outline:3px solid var(--red);outline-offset:1px}
 .ctl.hid{opacity:.35}
-.ctl .ty{position:absolute;top:1px;right:3px;font-size:.7em;opacity:.7}
-.ctl small{font-size:.7em}
-.seg{display:flex;font-size:.8em;margin-top:2px}.seg i{flex:1;font-style:normal;border:1px solid currentColor;padding:0 2px}
-.seg i.on{background:currentColor}.seg i.on b{filter:invert(1)}
-.sl{height:.5em;border:1px solid currentColor;margin-top:3px;position:relative}.sl::after{content:"";position:absolute;inset:0 50% 0 0;background:currentColor}
+.ctl .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ctl small{font-size:.75em;font-weight:400}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 6px;border-radius:4px;font-weight:600;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn.pill{border-radius:999px}
+.img{width:1.4em;height:1.4em;flex:none;border:1px dashed currentColor;border-radius:2px}
+.cap{text-align:center;font-weight:600}
+.pos{display:flex;gap:2px;flex:1}
+.pos i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:4px;font-weight:600;font-size:.85em;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.pos i.on{filter:brightness(.7);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.tg{align-self:center;width:2.8em;height:1.4em;border-radius:999px;background:#9e9e9e;position:relative}
+.tg i{position:absolute;left:.15em;top:.15em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.sld{height:.5em;margin:.35em .4em;border-radius:999px;background:#c8c8c8;position:relative}
+.sld::before{content:"";position:absolute;inset:0 50% 0 0;border-radius:999px;background:var(--c)}
+.sld i{position:absolute;left:50%;top:50%;width:1em;height:1em;margin:-.5em 0 0 -.5em;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)}
+.gm{align-self:center;font-size:.7em;font-weight:700;padding:0 2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{display:inline-block;width:22px;height:12px;background:#d4e6f1;border:1px solid #6a8798}
 .list{margin-top:10px;font-size:14px}
 .list .row{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .list .row.sel{font-weight:700}.list .row>span{flex:1;cursor:pointer}
@@ -104,6 +117,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div>
 <div class="radio"><div class="screen" id="screen"></div></div>
 <p class="note" data-i="Vorschau ähnlich dem Sender (480 × 272), Farben ungefähr. Klick auf einen Button wählt ihn aus."></p>
+<div class="legend"><span><b style="border-radius:3px"></b><span data-i="Button"></span></span><span><b style="border-radius:999px"></b><span data-i="Taster"></span></span><span><b style="border-radius:999px;width:26px;background:#9e9e9e"></b><span data-i="Schalter (Typ)"></span></span><span><b style="width:30px"></b><span data-i="3-Positionen"></span></span><span><b style="height:5px;border-radius:999px"></b><span data-i="Schieberegler"></span></span></div>
 <div class="bar">
 <button class="sm" id="bAddC" data-i="+ Button"></button>
 <button class="sm" id="bAddT" data-i="+ Tab"></button>
@@ -446,7 +460,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     "Kopieren": "Copy", "Kopiert": "Copied", "Kopieren nicht erlaubt": "Copy not allowed", "Schließen": "Close",
     "Ungespeicherte Änderungen an „%s“ bleiben erhalten, solange die Seite offen ist.": "Unsaved changes to “%s” are kept while the page is open.",
     "Altes Widget: diese NG-Version kennt keine lokalen Schalter.": "Older widget: this NG version has no local switches.",
-    "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
+    "Aus": "Off", "Schalter (Typ)": "Toggle", "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
     // problems
     "p.text": "%s: %s too long or invalid (max. %s bytes)", "p.range": "%s: %s must be %s…%s", "p.unknown": "%s: unknown field %s",
     "p.newer": "%s: field %s is not known by the installed widget", "p.noTab": "At least one tab is needed", "p.dupTab": "Duplicate tab ID",
@@ -456,6 +470,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     "p.dupOutput": "%s: address %s / output %s already used by “%s”", "p.dupLocal": "%s: local switch already assigned", "p.switchOnTab": "%s: switch already assigned to a tab",
   };
   const DE = {
+    "Schalter (Typ)": "Schalter",
     "p.text": "%s: %s zu lang oder ungültig (max. %s Byte)", "p.range": "%s: %s muss %s…%s sein", "p.unknown": "%s: unbekanntes Feld %s",
     "p.newer": "%s: Feld %s kennt das installierte Widget nicht", "p.noTab": "Mindestens ein Tab ist nötig", "p.dupTab": "Tab-ID doppelt",
     "p.height": "%s: Höhe 0 oder 30…240", "p.tabSwitch": "%s: Schalter schon einem anderen Tab zugewiesen", "p.noTabFor": "%s: gehört zu keinem Tab",
@@ -541,8 +556,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     a.tabs[1].columns = 3;
     const C = (id, tab, out, name, type, color, o) => Object.assign(N.newControl(id, tab, out, texts()), { name, type, color }, o || {});
     const S3 = N.THEME.SECONDARY3, white = 65536;
-    a.controls = [C(1, 1, 1, "Positionslichter", 2, N.rgbFlags(40, 120, 60), { textColor: white }), C(2, 1, 2, "Suchscheinwerfer", 2, S3),
-      C(3, 1, 3, "Deckslicht", 2, S3), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
+    a.controls = [C(1, 1, 1, "Positionslichter", 2, S3), C(2, 1, 2, "Suchscheinwerfer", 1, N.rgbFlags(40, 120, 60), { textColor: white }),
+      C(3, 1, 3, "Deckslicht", 1, S3), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
       C(5, 1, 5, "Radar", 3, S3, { leftText: "aus", rightText: "schnell" }), C(6, 1, 6, "Ankerlicht", 2, S3, { visible: 0 }),
       C(7, 2, 1, "Horn", 4, N.rgbFlags(220, 0, 43), { textColor: white }), C(8, 2, 2, "Motor", 2, S3), C(9, 2, 3, "Glocke", 4, S3), C(10, 2, 4, "Lautstärke", 5, S3)];
     const base = NG + "/models/" + N.baseName("model01.yml");
@@ -634,12 +649,24 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     }).join("");
   }
   const FONTCSS = { 256: "font-weight:800", 512: "font-size:.7em", 768: "font-size:.85em", 1024: "font-size:1.25em", 1280: "font-size:1.6em", 1536: "font-size:2em" };
-  function ctlHtml(c) {
-    let x = `<b style="${FONTCSS[c.font] || ""}">${esc(c.name)}</b>`;
-    if (c.type === 3) x += `<div class="seg"><i><b>${esc(c.leftText)}</b></i><i class="on"><b>0</b></i><i><b>${esc(c.rightText)}</b></i></div>`;
-    if (c.type === 5) x += `<div class="sl"></div>`;
-    if (c.image) x += `<small>${esc(t("Bild"))}: ${esc(c.image)}</small>`;
-    return `<div class="ctl${c.visible ? "" : " hid"}${sel === c.id ? " sel" : ""}" data-c="${c.id}" style="background:${toCss(c.color)};color:${toCss(c.textColor)}"><span class="ty">${esc(TYPES()[c.type])} · ${c.output}</span>${x}</div>`;
+  // Shapes as the widget draws them (ui.lua controlBody): Button = rectangular button, Taster = round
+  // (pill) button, Schalter = title above a toggle, 3-Positionen = three buttons left/off/right,
+  // Schieberegler = title above a slider. Group marker "G<n>" when at least two controls share a group.
+  function ctlHtml(c, groups) {
+    const bg = toCss(c.color), fg = toCss(c.textColor), font = FONTCSS[c.font] || "";
+    const title = esc(c.name) + (c.type !== 5 && (c.switch || c.type === 3 && c.switch2) ? ` <small>[${esc(t("Schalter"))}]</small>` : "");
+    const img = c.image && (c.type === 1 || c.type === 4) ? `<span class="img" title="${esc(c.image)}"></span>` : "";
+    let body;
+    if (c.type === 1 || c.type === 4)
+      body = `<div class="btn${c.type === 4 ? " pill" : ""}" style="background:${bg};color:${fg};${font}">${img}<span>${title}</span></div>`;
+    else if (c.type === 3) {
+      const pos = [c.leftText, t("Aus"), c.rightText].map((l, i) => `<i class="${i === 1 ? "on" : ""}" style="background:${bg};color:${fg}">${esc(l)}</i>`).join("");
+      body = (c.switch || c.switch2 ? `<div class="cap" style="color:${fg}">${title}</div>` : "") + `<div class="pos" style="${font}">${pos}</div>`;
+    } else
+      body = `<div class="cap" style="color:${fg};${font}">${title}</div>` +
+        (c.type === 2 ? `<div class="tg"><i></i></div>` : `<div class="sld" style="--c:${bg}"><i></i></div>`);
+    const g = c.type !== 5 && c.group && (groups[c.group] || 0) >= 2 ? `<span class="gm">G${c.group}</span>` : "";
+    return `<div class="ctl t${c.type}${c.visible ? "" : " hid"}${sel === c.id ? " sel" : ""}" data-c="${c.id}" title="${esc(TYPES()[c.type])} · ${c.output}"><div class="body">${body}</div>${g}</div>`;
   }
   function renderScreen() {
     const el = $("#screen");
@@ -651,9 +678,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     const tab = cur.cfg.tabs.find((x) => x.id === tabOn) || cur.cfg.tabs[0];
     tabOn = tab.id;
     const h = cur.cfg.header, gap = h.buttonSpacing < 0 ? 4 : h.buttonSpacing * 0.6;
+    const groups = {};
+    for (const c of cur.cfg.controls) if (c.group && c.type !== 5) groups[c.group] = (groups[c.group] || 0) + 1;
     el.innerHTML = `<div class="shead">${esc(h.name)}<span>${esc(PROTOS[h.protocol] || "")} · ${esc(cur.name)}</span></div>
       <div class="tabs">${cur.cfg.tabs.map((x) => `<button data-t="${x.id}" class="${x.id === tab.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
-      <div class="grid" style="grid-template-columns:repeat(${tab.columns},minmax(0,1fr));gap:${gap}px;${tab.height ? "grid-auto-rows:" + (tab.height * 0.18) + "em" : ""}">${cur.cfg.controls.filter((c) => c.tab === tab.id).map(ctlHtml).join("")}</div>`;
+      <div class="grid" style="grid-template-columns:repeat(${tab.columns},minmax(0,1fr));gap:${gap}px;${tab.height ? "grid-auto-rows:" + (tab.height * 0.18) + "em" : ""}">${cur.cfg.controls.filter((c) => c.tab === tab.id).map((c) => ctlHtml(c, groups)).join("")}</div>`;
   }
   function renderList() {
     const el = $("#list");

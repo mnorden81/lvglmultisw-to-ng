@@ -52,7 +52,7 @@
     "Kopieren": "Copy", "Kopiert": "Copied", "Kopieren nicht erlaubt": "Copy not allowed", "Schließen": "Close",
     "Ungespeicherte Änderungen an „%s“ bleiben erhalten, solange die Seite offen ist.": "Unsaved changes to “%s” are kept while the page is open.",
     "Altes Widget: diese NG-Version kennt keine lokalen Schalter.": "Older widget: this NG version has no local switches.",
-    "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
+    "Aus": "Off", "Schalter (Typ)": "Toggle", "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
     // problems
     "p.text": "%s: %s too long or invalid (max. %s bytes)", "p.range": "%s: %s must be %s…%s", "p.unknown": "%s: unknown field %s",
     "p.newer": "%s: field %s is not known by the installed widget", "p.noTab": "At least one tab is needed", "p.dupTab": "Duplicate tab ID",
@@ -62,6 +62,7 @@
     "p.dupOutput": "%s: address %s / output %s already used by “%s”", "p.dupLocal": "%s: local switch already assigned", "p.switchOnTab": "%s: switch already assigned to a tab",
   };
   const DE = {
+    "Schalter (Typ)": "Schalter",
     "p.text": "%s: %s zu lang oder ungültig (max. %s Byte)", "p.range": "%s: %s muss %s…%s sein", "p.unknown": "%s: unbekanntes Feld %s",
     "p.newer": "%s: Feld %s kennt das installierte Widget nicht", "p.noTab": "Mindestens ein Tab ist nötig", "p.dupTab": "Tab-ID doppelt",
     "p.height": "%s: Höhe 0 oder 30…240", "p.tabSwitch": "%s: Schalter schon einem anderen Tab zugewiesen", "p.noTabFor": "%s: gehört zu keinem Tab",
@@ -147,8 +148,8 @@
     a.tabs[1].columns = 3;
     const C = (id, tab, out, name, type, color, o) => Object.assign(N.newControl(id, tab, out, texts()), { name, type, color }, o || {});
     const S3 = N.THEME.SECONDARY3, white = 65536;
-    a.controls = [C(1, 1, 1, "Positionslichter", 2, N.rgbFlags(40, 120, 60), { textColor: white }), C(2, 1, 2, "Suchscheinwerfer", 2, S3),
-      C(3, 1, 3, "Deckslicht", 2, S3), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
+    a.controls = [C(1, 1, 1, "Positionslichter", 2, S3), C(2, 1, 2, "Suchscheinwerfer", 1, N.rgbFlags(40, 120, 60), { textColor: white }),
+      C(3, 1, 3, "Deckslicht", 1, S3), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
       C(5, 1, 5, "Radar", 3, S3, { leftText: "aus", rightText: "schnell" }), C(6, 1, 6, "Ankerlicht", 2, S3, { visible: 0 }),
       C(7, 2, 1, "Horn", 4, N.rgbFlags(220, 0, 43), { textColor: white }), C(8, 2, 2, "Motor", 2, S3), C(9, 2, 3, "Glocke", 4, S3), C(10, 2, 4, "Lautstärke", 5, S3)];
     const base = NG + "/models/" + N.baseName("model01.yml");
@@ -240,12 +241,24 @@
     }).join("");
   }
   const FONTCSS = { 256: "font-weight:800", 512: "font-size:.7em", 768: "font-size:.85em", 1024: "font-size:1.25em", 1280: "font-size:1.6em", 1536: "font-size:2em" };
-  function ctlHtml(c) {
-    let x = `<b style="${FONTCSS[c.font] || ""}">${esc(c.name)}</b>`;
-    if (c.type === 3) x += `<div class="seg"><i><b>${esc(c.leftText)}</b></i><i class="on"><b>0</b></i><i><b>${esc(c.rightText)}</b></i></div>`;
-    if (c.type === 5) x += `<div class="sl"></div>`;
-    if (c.image) x += `<small>${esc(t("Bild"))}: ${esc(c.image)}</small>`;
-    return `<div class="ctl${c.visible ? "" : " hid"}${sel === c.id ? " sel" : ""}" data-c="${c.id}" style="background:${toCss(c.color)};color:${toCss(c.textColor)}"><span class="ty">${esc(TYPES()[c.type])} · ${c.output}</span>${x}</div>`;
+  // Shapes as the widget draws them (ui.lua controlBody): Button = rectangular button, Taster = round
+  // (pill) button, Schalter = title above a toggle, 3-Positionen = three buttons left/off/right,
+  // Schieberegler = title above a slider. Group marker "G<n>" when at least two controls share a group.
+  function ctlHtml(c, groups) {
+    const bg = toCss(c.color), fg = toCss(c.textColor), font = FONTCSS[c.font] || "";
+    const title = esc(c.name) + (c.type !== 5 && (c.switch || c.type === 3 && c.switch2) ? ` <small>[${esc(t("Schalter"))}]</small>` : "");
+    const img = c.image && (c.type === 1 || c.type === 4) ? `<span class="img" title="${esc(c.image)}"></span>` : "";
+    let body;
+    if (c.type === 1 || c.type === 4)
+      body = `<div class="btn${c.type === 4 ? " pill" : ""}" style="background:${bg};color:${fg};${font}">${img}<span>${title}</span></div>`;
+    else if (c.type === 3) {
+      const pos = [c.leftText, t("Aus"), c.rightText].map((l, i) => `<i class="${i === 1 ? "on" : ""}" style="background:${bg};color:${fg}">${esc(l)}</i>`).join("");
+      body = (c.switch || c.switch2 ? `<div class="cap" style="color:${fg}">${title}</div>` : "") + `<div class="pos" style="${font}">${pos}</div>`;
+    } else
+      body = `<div class="cap" style="color:${fg};${font}">${title}</div>` +
+        (c.type === 2 ? `<div class="tg"><i></i></div>` : `<div class="sld" style="--c:${bg}"><i></i></div>`);
+    const g = c.type !== 5 && c.group && (groups[c.group] || 0) >= 2 ? `<span class="gm">G${c.group}</span>` : "";
+    return `<div class="ctl t${c.type}${c.visible ? "" : " hid"}${sel === c.id ? " sel" : ""}" data-c="${c.id}" title="${esc(TYPES()[c.type])} · ${c.output}"><div class="body">${body}</div>${g}</div>`;
   }
   function renderScreen() {
     const el = $("#screen");
@@ -257,9 +270,11 @@
     const tab = cur.cfg.tabs.find((x) => x.id === tabOn) || cur.cfg.tabs[0];
     tabOn = tab.id;
     const h = cur.cfg.header, gap = h.buttonSpacing < 0 ? 4 : h.buttonSpacing * 0.6;
+    const groups = {};
+    for (const c of cur.cfg.controls) if (c.group && c.type !== 5) groups[c.group] = (groups[c.group] || 0) + 1;
     el.innerHTML = `<div class="shead">${esc(h.name)}<span>${esc(PROTOS[h.protocol] || "")} · ${esc(cur.name)}</span></div>
       <div class="tabs">${cur.cfg.tabs.map((x) => `<button data-t="${x.id}" class="${x.id === tab.id ? "on" : ""}">${esc(x.name)}</button>`).join("")}</div>
-      <div class="grid" style="grid-template-columns:repeat(${tab.columns},minmax(0,1fr));gap:${gap}px;${tab.height ? "grid-auto-rows:" + (tab.height * 0.18) + "em" : ""}">${cur.cfg.controls.filter((c) => c.tab === tab.id).map(ctlHtml).join("")}</div>`;
+      <div class="grid" style="grid-template-columns:repeat(${tab.columns},minmax(0,1fr));gap:${gap}px;${tab.height ? "grid-auto-rows:" + (tab.height * 0.18) + "em" : ""}">${cur.cfg.controls.filter((c) => c.tab === tab.id).map((c) => ctlHtml(c, groups)).join("")}</div>`;
   }
   function renderList() {
     const el = $("#list");

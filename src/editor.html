@@ -44,14 +44,27 @@ input[type=checkbox]{width:22px;min-height:22px}
 .tabs button{min-height:0;border:0;padding:3px 10px;font-size:1em;background:transparent;color:#0c3f5f;font-weight:600;flex:none}
 .tabs button.on{background:#0c3f5f;color:#fff}
 .grid{flex:1;display:grid;padding:5px;align-content:start;overflow:auto}
-.ctl{padding:4px 6px;min-height:2.6em;cursor:pointer;display:flex;flex-direction:column;justify-content:center;text-align:center;position:relative;border-radius:3px;line-height:1.15}
+.ctl{min-height:2.6em;cursor:pointer;display:flex;align-items:stretch;gap:3px;border-radius:4px;line-height:1.15}
 .ctl.sel{outline:3px solid var(--red);outline-offset:1px}
 .ctl.hid{opacity:.35}
-.ctl .ty{position:absolute;top:1px;right:3px;font-size:.7em;opacity:.7}
-.ctl small{font-size:.7em}
-.seg{display:flex;font-size:.8em;margin-top:2px}.seg i{flex:1;font-style:normal;border:1px solid currentColor;padding:0 2px}
-.seg i.on{background:currentColor}.seg i.on b{filter:invert(1)}
-.sl{height:.5em;border:1px solid currentColor;margin-top:3px;position:relative}.sl::after{content:"";position:absolute;inset:0 50% 0 0;background:currentColor}
+.ctl .body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ctl small{font-size:.75em;font-weight:400}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 6px;border-radius:4px;font-weight:600;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn.pill{border-radius:999px}
+.img{width:1.4em;height:1.4em;flex:none;border:1px dashed currentColor;border-radius:2px}
+.cap{text-align:center;font-weight:600}
+.pos{display:flex;gap:2px;flex:1}
+.pos i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:4px;font-weight:600;font-size:.85em;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.pos i.on{filter:brightness(.7);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.tg{align-self:center;width:2.8em;height:1.4em;border-radius:999px;background:#9e9e9e;position:relative}
+.tg i{position:absolute;left:.15em;top:.15em;width:1.1em;height:1.1em;border-radius:50%;background:#fff}
+.sld{height:.5em;margin:.35em .4em;border-radius:999px;background:#c8c8c8;position:relative}
+.sld::before{content:"";position:absolute;inset:0 50% 0 0;border-radius:999px;background:var(--c)}
+.sld i{position:absolute;left:50%;top:50%;width:1em;height:1em;margin:-.5em 0 0 -.5em;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)}
+.gm{align-self:center;font-size:.7em;font-weight:700;padding:0 2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend b{display:inline-block;width:22px;height:12px;background:#d4e6f1;border:1px solid #6a8798}
 .list{margin-top:10px;font-size:14px}
 .list .row{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .list .row.sel{font-weight:700}.list .row>span{flex:1;cursor:pointer}
@@ -104,6 +117,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div>
 <div class="radio"><div class="screen" id="screen"></div></div>
 <p class="note" data-i="Vorschau ähnlich dem Sender (480 × 272), Farben ungefähr. Klick auf einen Button wählt ihn aus."></p>
+<div class="legend"><span><b style="border-radius:3px"></b><span data-i="Button"></span></span><span><b style="border-radius:999px"></b><span data-i="Taster"></span></span><span><b style="border-radius:999px;width:26px;background:#9e9e9e"></b><span data-i="Schalter (Typ)"></span></span><span><b style="width:30px"></b><span data-i="3-Positionen"></span></span><span><b style="height:5px;border-radius:999px"></b><span data-i="Schieberegler"></span></span></div>
 <div class="bar">
 <button class="sm" id="bAddC" data-i="+ Button"></button>
 <button class="sm" id="bAddT" data-i="+ Tab"></button>
