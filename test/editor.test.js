@@ -1,0 +1,110 @@
+// Tests for the NG file module used by the editor (docs/editor.html).
+// Usage: node test/editor.test.js <output dir>   (then: python3 -I test/validate_ng.py <NG widget dir> <output dir>)
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const N = require("../src/ngfile.js");
+
+const outDir = process.argv[2];
+let passed = 0, failed = 0;
+function test(name, fn) {
+  try { fn(); passed++; console.log("  ok   " + name); }
+  catch (e) { failed++; console.log("  FAIL " + name + "\n       " + String(e && e.stack || e).split("\n").slice(0, 4).join("\n       ")); }
+}
+const keys = (cfg) => N.check(cfg).map((p) => p.key);
+
+function sample() {
+  const c = N.defaults();
+  c.header.name = "Hanna";
+  c.tabs = [N.newTab(1, "Licht", 8), N.newTab(2, "Sound", 9)];
+  c.controls = [Object.assign(N.newControl(1, 1, 1), { name: "Hörn \"laut\" \\", color: N.rgbFlags(220, 0, 43), font: 768 }),
+    Object.assign(N.newControl(2, 1, 2), { name: "Radar", type: 3, leftText: "aus", rightText: "schnell", switch: 169 }),
+    Object.assign(N.newControl(3, 2, 1), { name: "Lautstärke", type: 5, image: "horn.png" }),
+    Object.assign(N.newControl(4, 2, 2), { name: "Glocke", type: 4, address: 10, group: 1 })];
+  return c;
+}
+
+console.log("NG file");
+test("defaults pass the checks", () => assert.deepStrictEqual(keys(N.defaults()), []));
+test("write/read round trip keeps every value (umlauts, quotes, backslash)", () => {
+  const c = sample(), text = N.fileText(c, 7), back = N.parseFile(text);
+  assert.strictEqual(back.header.generation, 7);
+  assert.deepStrictEqual(back.tabs, c.tabs);
+  assert.deepStrictEqual(back.controls, c.controls);
+  assert.strictEqual(N.fileText(back, 7), text);
+});
+test("layout like storage.lua: one record per line, sorted fields", () => {
+  const lines = N.fileText(sample(), 1).split("\n");
+  assert.strictEqual(lines[0], "return {");
+  assert.ok(lines[1].startsWith("{autoSave=1,buttonSpacing=-1,destination=0,"));
+  assert.strictEqual(lines[lines.length - 2], "}");
+});
+test("only literal values are read, code is rejected", () => {
+  for (const bad of ['return {\n{kind="config",x=os.exit()},\n}\n', 'return {\n{kind="config"} os.exit(),\n}\n',
+    'return {\n{kind="config",x=1.5},\n}\n', "x = 1\n", 'return {\n{kind="tab",id=1},\n'])
+    assert.throws(() => N.parseFile(bad), undefined, bad);
+});
+test("Lua decimal escapes are decoded as bytes (UTF-8)", () => {
+  const r = N.parseRecord('{kind="tab",name="K\\195\\188che\\"x"},');
+  assert.strictEqual(r.name, 'Küche"x');
+});
+test("name length is counted in bytes like Lua", () => {
+  const c = N.defaults();
+  c.controls[0].name = "ä".repeat(16); assert.deepStrictEqual(keys(c), []);
+  c.controls[0].name = "ä".repeat(17); assert.deepStrictEqual(keys(c), ["text"]);
+});
+test("rules from config.lua", () => {
+  let c = N.defaults(); c.controls[1].output = 1; assert.deepStrictEqual(keys(c), ["dupOutput"]);
+  c = N.defaults(); c.controls[1].address = 0; c.controls[1].output = 1; assert.deepStrictEqual(keys(c), ["dupOutput"]);
+  c = N.defaults(); c.controls[0].type = 5; c.header.protocol = 1; assert.deepStrictEqual(keys(c), ["sliderWm"]);
+  c = N.defaults(); c.controls[0].type = 3; c.header.protocol = 2; assert.deepStrictEqual(keys(c), ["acwType"]);
+  c = N.defaults(); c.tabs[0].height = 10; assert.deepStrictEqual(keys(c), ["height"]);
+  c = N.defaults(); c.tabs[0].columns = 5; assert.deepStrictEqual(keys(c), ["range"]);
+  c = N.defaults(); c.tabs = []; assert.ok(keys(c).includes("noTab"));
+  c = N.defaults(); c.controls[0].extra = 1; assert.deepStrictEqual(keys(c), ["unknown"]);
+  c = N.defaults(); c.controls[0].type = 5; c.controls[0].localSwitch = 3; assert.deepStrictEqual(keys(c), ["sliderLocal"]);
+  c = N.defaults(); c.tabs[0].selectSwitch = 200; c.controls[0].switch = -200; assert.deepStrictEqual(keys(c), ["switchOnTab"]);
+});
+test("older NG without local switches: optional fields are not written", () => {
+  const c = N.defaults(null, false);
+  assert.ok(!("elrsVersion" in c.header) && !("selectSwitch" in c.tabs[0]) && !("localSwitch" in c.controls[0]));
+  assert.deepStrictEqual(N.check(c, { local: false }).map((p) => p.key), []);
+  c.controls[0].localSwitch = 0;
+  assert.deepStrictEqual(N.check(c, { local: false }).map((p) => p.key), ["newer"]);
+});
+test("colour flags: theme index and RGB565", () => {
+  assert.strictEqual(N.THEME.SECONDARY3, 327680);
+  const v = N.rgbFlags(255, 255, 255);
+  assert.strictEqual(v, 0xffff8000);
+  assert.ok(N.isRgb(v) && !N.isRgb(N.THEME.PRIMARY3));
+  assert.deepStrictEqual(N.rgbOf(N.rgbFlags(248, 252, 248)), [248, 252, 248]);
+});
+test("file name: hex of the model file name", () => assert.strictEqual(N.baseName("model01.yml"), "model_6d6f64656c30312e796d6c"));
+test("slot plan: other slot than the newest, generation + 1", () => {
+  const f = (g) => N.fileText(N.defaults(), g);
+  assert.deepStrictEqual(N.planWrite(null, null), { slot: "a", generation: 1 });
+  assert.deepStrictEqual(N.planWrite(f(3), f(4)), { slot: "a", generation: 5 });
+  assert.deepStrictEqual(N.planWrite(f(5), f(4)), { slot: "b", generation: 6 });
+  assert.deepStrictEqual(N.planWrite(f(2), null), { slot: "b", generation: 3 });
+  assert.deepStrictEqual(N.planWrite("broken", f(2)), { slot: "a", generation: 3 });
+  assert.deepStrictEqual(N.planWrite("broken", null), { slot: "b", generation: 1 });
+});
+
+if (outDir) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const manifest = [];
+  const put = (model, cfg, gen) => {
+    const p = path.join(outDir, N.baseName(model) + ".a.lua");
+    fs.writeFileSync(p, N.fileText(cfg, gen));
+    manifest.push({ model, path: p, tabs: cfg.tabs.length, controls: cfg.controls.length, generation: gen,
+      protocol: cfg.header.protocol, destination: cfg.header.destination });
+  };
+  put("editor-defaults.yml", N.defaults(), 1);
+  put("editor-sample.yml", sample(), 42);
+  const wm = sample(); wm.header.protocol = 1; wm.controls[2].type = 4; wm.header.destination = 200;
+  put("editor-sport.yml", wm, 3);
+  fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 1));
+  console.log("  wrote " + manifest.length + " files to " + outDir);
+}
+console.log(passed + " passed, " + failed + " failed");
+process.exit(failed ? 1 : 0);
