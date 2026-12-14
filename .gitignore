@@ -3,3 +3,4 @@ test-ui-work/
 node_modules/
 __pycache__/
 *.zip
+test-out-editor/

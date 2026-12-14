@@ -6,7 +6,7 @@
   const TEXT = {
     de: {
       title: "MultiSwitch: alte Konfiguration nach NG übernehmen",
-      intro: "Liest die SD-Karte (Modelle und Konfigurationen des alten Widgets <code>lvglMultiSw</code>) und erzeugt daraus die Konfiguration für <code>lvglMultiSwNG</code>. Gelesen wird nur; geschrieben werden ausschließlich NG-Dateien. Alte Dateien und Modelldateien bleiben unverändert. Mehrere alte Widgets eines Modells werden zu Tabs eines NG-Widgets zusammengeführt, weil NG pro Modell genau eine Konfiguration kennt.",
+      intro: "Liest die SD-Karte (Modelle und Konfigurationen des alten Widgets <code>lvglMultiSw</code>) und erzeugt daraus die Konfiguration für <code>lvglMultiSwNG</code>. Gelesen wird nur; geschrieben werden ausschließlich NG-Dateien. Alte Dateien und Modelldateien bleiben unverändert. Mehrere alte Widgets eines Modells werden zu Tabs eines NG-Widgets zusammengeführt, weil NG pro Modell genau eine Konfiguration kennt. Eine vorhandene NG-Konfiguration bearbeitest du im <a href=\"editor.html\">MultiSwitch NG Editor</a>.",
       openRw: "SD-Karte öffnen (mit Schreibzugriff)",
       openRo: "Ordner einlesen (ohne Schreibzugriff, Download als ZIP)",
       browserNote: "Direktes Schreiben braucht Chrome oder Edge. In anderen Browsern bekommst du die Dateien als ZIP, das du auf die Karte entpackst.",
@@ -53,7 +53,7 @@
     },
     en: {
       title: "MultiSwitch: migrate old configuration to NG",
-      intro: "Reads the SD card (models and configurations of the old <code>lvglMultiSw</code> widget) and creates the configuration for <code>lvglMultiSwNG</code>. It only reads; it writes NG files only. Old files and model files stay untouched. Several old widgets of one model are merged into tabs of one NG widget, because NG keeps exactly one configuration per model.",
+      intro: "Reads the SD card (models and configurations of the old <code>lvglMultiSw</code> widget) and creates the configuration for <code>lvglMultiSwNG</code>. It only reads; it writes NG files only. Old files and model files stay untouched. Several old widgets of one model are merged into tabs of one NG widget, because NG keeps exactly one configuration per model. To edit an existing NG configuration, use the <a href=\"editor.html\">MultiSwitch NG editor</a>.",
       openRw: "Open SD card (with write access)",
       openRo: "Read folder (no write access, download as ZIP)",
       browserNote: "Writing directly needs Chrome or Edge. In other browsers you get the files as a ZIP to unpack onto the card.",

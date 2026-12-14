@@ -20,6 +20,27 @@ Migrates the saved configuration of the old EdgeTX widget `lvglMultiSw` ("MultiS
 After the conversion, place the "MultiSw NG" widget instead of "MultiSwE/L" on the model's screen.
 The tool does not change model files.
 
+## Editor: edit an NG configuration on the PC
+
+**Editor:** https://mnorden81.github.io/lvglmultisw-to-ng/editor.html (German/English, runs entirely in your browser)
+
+Edits the existing `lvglMultiSwNG` configuration of a model directly on the radio's SD card:
+
+1. Connect the radio by USB and choose *USB Storage (SD)*.
+2. Open the editor in Chrome or Edge, click *Open SD card* and select the root folder of the card.
+3. Choose a model. The editor shows the widget roughly as on a 480 × 272 radio and lets you change
+   general settings (name, protocol, destination, interval, LED colours), tabs (name, address, columns, height)
+   and buttons (name, type, output, address, texts, colours, font, group, image, visible), their order, add and delete.
+   *Sample card* shows everything without a radio.
+4. *Save to SD* copies the current `model_<hex>.a.lua` / `.b.lua` to `/PIPERPILOT/Sicherung/<date>/`, checks the
+   configuration with the rules of the widget's `config.lua`, writes the **other** slot with generation + 1 (the
+   widget loads the newest valid slot, the previous one stays as fallback) and reads the file back.
+
+Switch and source assignments are internal numbers of the radio: the editor shows and keeps them but does not
+change them; assign them on the radio. Model files are never changed. Fields of newer NG versions
+(local switches) are only written when the installed `config.lua` knows them. Other browsers can use
+*Read SD card only* and copy the generated file. Not yet tested on a radio: check the model on the ground first.
+
 ## On the radio: EdgeTX tool script
 
 [`edgetx/SCRIPTS/TOOLS/msw2ng.lua`](edgetx/SCRIPTS/TOOLS/msw2ng.lua) does the conversion directly on the radio:
@@ -75,7 +96,8 @@ on the ground first. Feedback and sample configurations are welcome as issues.
 ## Development
 
 ```
-node build.js                      # inlines src/*.js into docs/index.html (served by GitHub Pages)
+node build.js                      # inlines src/*.js into docs/index.html and docs/editor.html (GitHub Pages)
+node test/editor.test.js out-dir   # editor file format tests; validate with test/validate_ng.py <NG dir> out-dir
 test/all.sh "/path/to/SD-card"     # needs node, python3 + lupa, and jsdom in /tmp/jsd
 ```
 
