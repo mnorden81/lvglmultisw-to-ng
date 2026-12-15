@@ -43,8 +43,8 @@ Bearbeitet die vorhandene `lvglMultiSwNG`-Konfiguration eines Modells direkt auf
 Schalter- und Quellenzuordnungen sind interne Nummern des Senders: Der Editor zeigt und behält sie, ändert sie
 aber nicht; zugeordnet werden sie am Sender. Modelldateien werden nie verändert. Felder neuerer NG-Versionen
 (lokale Schalter) werden nur geschrieben, wenn die installierte `config.lua` sie kennt. Andere Browser können
-*SD-Karte nur lesen* nutzen und die erzeugte Datei kopieren. Noch nicht am Sender getestet: das Modell zuerst am
-Boden prüfen.
+*SD-Karte nur lesen* nutzen und die erzeugte Datei kopieren. Am TX16S getestet (Dezember 2026). Geänderte Modelle trotzdem
+zuerst am Boden prüfen.
 
 ## Am Sender: EdgeTX-Toolskript
 

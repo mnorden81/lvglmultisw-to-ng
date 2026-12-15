@@ -42,7 +42,7 @@ Edits the existing `lvglMultiSwNG` configuration of a model directly on the radi
 Switch and source assignments are internal numbers of the radio: the editor shows and keeps them but does not
 change them; assign them on the radio. Model files are never changed. Fields of newer NG versions
 (local switches) are only written when the installed `config.lua` knows them. Other browsers can use
-*Read SD card only* and copy the generated file. Not yet tested on a radio: check the model on the ground first.
+*Read SD card only* and copy the generated file. Tested on a TX16S (December 2026). Still check a changed model on the ground first.
 
 ## On the radio: EdgeTX tool script
 
