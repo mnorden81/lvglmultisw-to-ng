@@ -215,6 +215,32 @@
     return cfg;
   }
 
+  /* Where "+ Button" / "+ Tab" put new records, like app.newControl / app.newTab of the widget. */
+  function addressOf(cfg, c) {
+    const tab = cfg.tabs.find((t) => t.id === c.tab);
+    return c.address === -1 ? (tab ? tab.address : -1) : c.address;
+  }
+  function freeOutput(cfg, tab) {
+    const acw = cfg.header.protocol >= 2, count = acw ? 32 : 256, masks = {};
+    for (const c of cfg.controls) { const a = addressOf(cfg, c); masks[a] = (masks[a] || 0) | (1 << (c.output - 1)); }
+    for (let offset = 0; offset < count; offset++) {
+      const address = (tab.address + offset) % count, mask = masks[address] || 0;
+      if (mask === 0xff) continue;
+      for (let output = 1; output <= 8; output++)
+        if (!(mask & (1 << (output - 1))) && (!acw || address * 8 + output <= 255))
+          return { address: address === tab.address ? -1 : address, output };
+    }
+    return null;
+  }
+  function freeTabAddress(cfg) {
+    const count = cfg.header.protocol >= 2 ? 32 : 256, used = {};
+    for (const t of cfg.tabs) used[t.address] = true;
+    for (const c of cfg.controls) used[addressOf(cfg, c)] = true;
+    let address = 0;
+    while (used[address] && address < count) address++;
+    return address === count ? null : address;
+  }
+
   // ---------------------------------------------------------------- files and slots ---
   /* Model key as main.lua uses it: model filename (e.g. "model01.yml"), hex encoded. */
   const baseName = (modelFile) => "model_" + hex(modelFile);
@@ -275,5 +301,5 @@
   }
 
   return { radioInfo, lsOf, lsName, logicalSwitches, bytes, hex, rgbFlags, isRgb, colorIndex, rgbOf, THEME, FONTS, luaQuote, serializeRecord, fileText,
-    parseRecord, parseFile, SCHEMAS, OPTIONAL, check, upgrade, newControl, newTab, defaults, baseName, generationOf, planWrite };
+    parseRecord, parseFile, SCHEMAS, OPTIONAL, check, upgrade, freeOutput, freeTabAddress, newControl, newTab, defaults, baseName, generationOf, planWrite };
 });
