@@ -61,6 +61,8 @@
     "Sender nicht erkannt (RADIO/radio.yml): Eingangsschalter werden nur angezeigt, Zuordnung am Sender.":
       "Radio not recognised (RADIO/radio.yml): input switches are only shown, assign them on the radio.",
     "am Sender": "on the radio",
+    "Alle Ausgänge sind belegt.": "All switch outputs are assigned.", "Keine freie Adresse mehr.": "No unused switch address.",
+    "Adresse %s ist voll: neuer Button an Adresse %s, Ausgang %s.": "Address %s is full: new button at address %s, output %s.",
     "Aus": "Off", "Schalter (Typ)": "Toggle", "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
     // problems
     "p.text": "%s: %s too long or invalid (max. %s bytes)", "p.range": "%s: %s must be %s…%s", "p.unknown": "%s: unknown field %s",
@@ -471,18 +473,23 @@
     }
   }
   for (const s of ["#screen", "#list", "#models"]) $(s).addEventListener("click", onClick);
+  // Same search as app.newControl of the widget: free output at the tab address, else at the next
+  // addresses (written into the button); S.Port ACW only addresses 0..31 and switch number <= 255.
   $("#bAddC").addEventListener("click", () => {
+    const tab = cur.cfg.tabs.find((x) => x.id === tabOn), f = N.freeOutput(cur.cfg, tab);
+    if (!f) { say(t("Alle Ausgänge sind belegt."), "err"); return; }
     snap();
-    const tab = cur.cfg.tabs.find((x) => x.id === tabOn);
-    const used = new Set(cur.cfg.controls.filter((c) => (c.address === -1 ? (cur.cfg.tabs.find((x) => x.id === c.tab) || tab).address : c.address) === tab.address).map((c) => c.output));
-    let o = 1;
-    while (used.has(o) && o < 8) o++;
-    const c = N.newControl(nextId(cur.cfg.controls), tabOn, o, texts(), local);
+    const c = N.newControl(nextId(cur.cfg.controls), tabOn, f.output, texts(), local);
+    c.address = f.address;
     cur.cfg.controls.push(c); sel = c.id; ptab = "el"; render();
+    if (f.address !== -1) say(t("Adresse %s ist voll: neuer Button an Adresse %s, Ausgang %s.", tab.address, f.address, f.output));
   });
+  // Same as app.newTab: lowest address no tab or button uses yet.
   $("#bAddT").addEventListener("click", () => {
+    const ad = N.freeTabAddress(cur.cfg);
+    if (ad === null) { say(t("Keine freie Adresse mehr."), "err"); return; }
     snap();
-    const id = nextId(cur.cfg.tabs), ad = Math.min(255, Math.max(...cur.cfg.tabs.map((x) => x.address)) + 1);
+    const id = nextId(cur.cfg.tabs);
     cur.cfg.tabs.push(N.newTab(id, t("Tab %d", id), ad, local)); tabOn = id; sel = 0; ptab = "tab"; render();
   });
   function doUndo() {

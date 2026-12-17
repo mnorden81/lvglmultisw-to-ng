@@ -103,6 +103,19 @@ test("file of an older widget (no local switch fields) passes after upgrade like
   const o = N.parseFile(old); N.upgrade(o, {}, false);
   assert.deepStrictEqual(N.check(o, { local: false }).map((p) => p.key), []);
 });
+test("new button/tab position like app.newControl / app.newTab", () => {
+  const c = N.defaults();                       // tab 1 at address 0, outputs 1..8 used
+  assert.deepStrictEqual(N.freeOutput(c, c.tabs[0]), { address: 1, output: 1 });
+  c.controls.splice(2, 1);                      // output 3 free again
+  assert.deepStrictEqual(N.freeOutput(c, c.tabs[0]), { address: -1, output: 3 });
+  assert.strictEqual(N.freeTabAddress(c), 1);
+  const acw = N.defaults(); acw.header.protocol = 2; acw.tabs[0].address = 31;
+  assert.deepStrictEqual(N.freeOutput(acw, acw.tabs[0]), { address: 0, output: 1 }); // address 31 full -> wraps to 0
+  const full = N.defaults(); full.header.protocol = 2; full.controls = [];
+  for (let a = 0; a < 32; a++) for (let o = 1; o <= 8; o++) full.controls.push(Object.assign(N.newControl(full.controls.length + 1, 1, o), { address: a }));
+  assert.strictEqual(N.freeOutput(full, full.tabs[0]), null);
+  assert.strictEqual(N.freeTabAddress(full), null);
+});
 
 console.log("Radio switch numbers");
 test("L01 position from radio.yml (EdgeTX 2.10+), unknown radio or old EdgeTX: none", () => {
