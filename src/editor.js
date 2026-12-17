@@ -52,6 +52,15 @@
     "Kopieren": "Copy", "Kopiert": "Copied", "Kopieren nicht erlaubt": "Copy not allowed", "Schließen": "Close",
     "Ungespeicherte Änderungen an „%s“ bleiben erhalten, solange die Seite offen ist.": "Unsaved changes to “%s” are kept while the page is open.",
     "Altes Widget: diese NG-Version kennt keine lokalen Schalter.": "Older widget: this NG version has no local switches.",
+    "Schalter 2": "Switch 2", "Aktivierung": "Activation", "Schalter setzen": "Set switch", "Sticky": "Sticky", "nicht Sticky": "not Sticky",
+    "Nur logische Schalter, die im Modell als Sticky angelegt sind. Der Button setzt den Schalter (unabhängig von CRSF/S.Port).":
+      "Only logical switches set up as Sticky in the model. The button sets the switch (independent of CRSF/S.Port).",
+    "Im Modell ist kein logischer Schalter als Sticky angelegt. Am Sender unter „Logische Schalter“ einen mit Funktion Sticky anlegen.":
+      "No logical switch is set up as Sticky in this model. On the radio, add one with function Sticky under “Logical switches”.",
+    "Sender %s, EdgeTX %s: logische Schalter L01–L64 sind auswählbar.": "Radio %s, EdgeTX %s: logical switches L01–L64 can be selected.",
+    "Sender nicht erkannt (RADIO/radio.yml): Eingangsschalter werden nur angezeigt, Zuordnung am Sender.":
+      "Radio not recognised (RADIO/radio.yml): input switches are only shown, assign them on the radio.",
+    "am Sender": "on the radio",
     "Aus": "Off", "Schalter (Typ)": "Toggle", "Allgemein": "General", "Ausgang %d": "Output %d", "Links": "Left", "Rechts": "Right", "Tab %d": "Tab %d",
     // problems
     "p.text": "%s: %s too long or invalid (max. %s bytes)", "p.range": "%s: %s must be %s…%s", "p.unknown": "%s: unknown field %s",
@@ -60,6 +69,7 @@
     "p.dupControl": "Duplicate button ID", "p.sliderWm": "%s: slider is not supported by S.Port WM", "p.acwType": "%s: %s is not supported by S.Port ACW",
     "p.sliderLocal": "%s: a slider cannot set a local switch", "p.acwNumber": "%s: ACW switch number must be 1…255",
     "p.dupOutput": "%s: address %s / output %s already used by “%s”", "p.dupLocal": "%s: local switch already assigned", "p.switchOnTab": "%s: switch already assigned to a tab",
+    "p.notSticky": "%s: %s is not set up as Sticky in the model", "p.feedsSelf": "%s: %s is both input and output of this button",
   };
   const DE = {
     "Schalter (Typ)": "Schalter",
@@ -69,6 +79,7 @@
     "p.dupControl": "Button-ID doppelt", "p.sliderWm": "%s: Schieberegler geht nicht mit S.Port WM", "p.acwType": "%s: %s geht nicht mit S.Port ACW",
     "p.sliderLocal": "%s: Schieberegler kann keinen lokalen Schalter setzen", "p.acwNumber": "%s: ACW-Schaltnummer muss 1…255 sein",
     "p.dupOutput": "%s: Adresse %s / Ausgang %s schon belegt von „%s“", "p.dupLocal": "%s: lokaler Schalter doppelt", "p.switchOnTab": "%s: Schalter schon einem Tab zugewiesen",
+    "p.notSticky": "%s: %s ist im Modell nicht als Sticky angelegt", "p.feedsSelf": "%s: %s ist Eingang und Ausgang desselben Buttons",
   };
   let lang = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "de"])
     .some((l) => String(l).toLowerCase().startsWith("de")) ? "de" : "en";
@@ -137,7 +148,9 @@
     const f = new Map();
     const yml = (n, w) => "semver: 2.11.3\nheader:\n  name: \"" + n + "\"\n  bitmap: \"\"\n" +
       (w ? "screenData:\n  0:\n    LayoutId: Layout1x1\n    layoutData:\n      zones:\n        0:\n          widgetName: lvglMultiSwNG\n" : "");
-    f.set("MODELS/model01.yml", yml("Schlepper Hanna", 1));
+    f.set("RADIO/radio.yml", "semver: 2.11.3\nboard: tx16s\n");
+    f.set("MODELS/model01.yml", yml("Schlepper Hanna", 1) + "logicalSw:\n   0:\n      func: FUNC_VPOS\n" +
+      [1, 2, 3, 4].map((n) => "   " + n + ":\n      func: FUNC_STICKY\n").join(""));
     f.set("MODELS/model02.yml", yml("Feuerlöschboot", 0));
     f.set("MODELS/model03.yml", yml("Kutter Greta", 1));
     f.set(NG + "/app.lua", "-- modelsDir");
@@ -150,7 +163,7 @@
     const C = (id, tab, out, name, type, color, o) => Object.assign(N.newControl(id, tab, out, texts()), { name, type, color }, o || {});
     const S3 = N.THEME.SECONDARY3, white = 65536;
     a.controls = [C(1, 1, 1, "Positionslichter", 2, S3), C(2, 1, 2, "Suchscheinwerfer", 1, N.rgbFlags(40, 120, 60), { textColor: white }),
-      C(3, 1, 3, "Deckslicht", 1, S3), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
+      C(3, 1, 3, "Deckslicht", 1, S3, { localSwitch: 2 }), C(4, 1, 4, "Blaulicht", 4, N.rgbFlags(30, 70, 200), { textColor: white, switch: 169 }),
       C(5, 1, 5, "Radar", 3, S3, { leftText: "aus", rightText: "schnell" }), C(6, 1, 6, "Ankerlicht", 2, S3, { visible: 0 }),
       C(7, 2, 1, "Horn", 4, N.rgbFlags(220, 0, 43), { textColor: white }), C(8, 2, 2, "Motor", 2, S3), C(9, 2, 3, "Glocke", 4, S3), C(10, 2, 4, "Lautstärke", 5, S3)];
     const base = NG + "/models/" + N.baseName("model01.yml");
@@ -165,7 +178,7 @@
   }
 
   // ------------------------------------------------------------------- state ---
-  let fs = null, mode = "", models = [], cur = null, sel = 0, tabOn = 1, ptab = "el", undo = [], images = [], ngDir = NG + "/models", local = true, statusKey = null;
+  let fs = null, mode = "", models = [], cur = null, sel = 0, tabOn = 1, ptab = "el", undo = [], images = [], ngDir = NG + "/models", local = true, statusKey = null, radio = N.radioInfo("");
   function say(text, cls) { const s = $("#st"); s.textContent = text; s.className = "status " + (cls || ""); }
   function yamlName(text) {
     const m = /^header:[ \t]*\r?\n(?:[ \t].*\r?\n)*?[ \t]+name:[ \t]*(.*)$/m.exec(text || "");
@@ -184,10 +197,12 @@
     // Newer NG versions keep configurations in models/, older ones next to the code (same check as the converter).
     ngDir = appLua === null || /modelsDir/.test(appLua) ? NG + "/models" : NG;
     local = cfgLua === null || /localSwitch/.test(cfgLua);
+    radio = N.radioInfo(await fs.read("RADIO/radio.yml"));
     images = (await fs.list("IMAGES")).filter((n) => /\.(png|bmp|jpe?g)$/i.test(n)).sort();
     for (const fn of modelFiles) {
       const text = await fs.read("MODELS/" + fn), base = ngDir + "/" + N.baseName(fn);
-      const o = { file: fn, name: yamlName(text) || fn, widget: /lvglMultiSwNG/.test(text || ""), base, slots: {} };
+      const o = { file: fn, name: yamlName(text) || fn, widget: /lvglMultiSwNG/.test(text || ""), base, slots: {},
+        ls: text === null ? null : N.logicalSwitches(text) };
       for (const s of ["a", "b"]) {
         const tx = await fs.read(base + "." + s + ".lua");
         if (tx === null) continue;
@@ -196,7 +211,8 @@
       }
       models.push(o);
     }
-    say((ngFiles.length ? "" : t("Hinweis: Wilhelms Widget ist auf dieser Karte nicht installiert. ")) + t("%s Modelle gefunden. Bitte links ein Modell wählen.", models.length), ngFiles.length ? "ok" : "err");
+    say((ngFiles.length ? "" : t("Hinweis: Wilhelms Widget ist auf dieser Karte nicht installiert. ")) + t("%s Modelle gefunden. Bitte links ein Modell wählen.", models.length) + " " +
+      (radio.lsFirst ? t("Sender %s, EdgeTX %s: logische Schalter L01–L64 sind auswählbar.", radio.board, radio.semver) : t("Sender nicht erkannt (RADIO/radio.yml): Eingangsschalter werden nur angezeigt, Zuordnung am Sender.")), ngFiles.length ? "ok" : "err");
     pick(models.find((x) => newest(x)) || models[0]);
   }
   function newest(o) {
@@ -208,7 +224,7 @@
     cur = o; undo = [];
     if (o && !("cfg" in o)) {
       const s = newest(o);
-      o.cfg = s ? JSON.parse(JSON.stringify(o.slots[s].cfg)) : null;
+      o.cfg = s ? N.upgrade(JSON.parse(JSON.stringify(o.slots[s].cfg)), texts(), local) : null;
       o.orig = s ? o.slots[s].text : "";
       o.gen = s ? o.slots[s].gen : 0;
     }
@@ -220,10 +236,23 @@
   const dirty = () => cur && cur.cfg && N.fileText(cur.cfg, cur.gen) !== cur.orig;
   const quote = (s) => lang === "de" ? "„" + s + "“" : "“" + s + "”";
   const recLabel = (r) => r.kind === "config" ? t("Allgemein") : r.kind === "tab" ? t("Tab") + " " + quote(r.name) : quote(r.name);
-  const problems = () => N.check(cur.cfg, { local }).map((p) => {
+  const problems = () => N.check(cur.cfg, { local }).concat(switchProblems()).map((p) => {
     const args = p.key === "acwType" ? [TYPES()[p.args[0]]] : p.args;
     return p.key === "noTab" || p.key === "dupTab" || p.key === "dupControl" ? t("p." + p.key) : t("p." + p.key, recLabel(p.rec), ...args);
   });
+  // Same checks as localout.lua of the widget: a local switch L01..L64 must be a Sticky logical
+  // switch of the model, and must not be an input of the same button (else the widget refuses to load).
+  function switchProblems() {
+    const P = [];
+    for (const c of cur.cfg.controls) {
+      const n = c.localSwitch;
+      if (!n || n > 64) continue;
+      if (cur.ls && cur.ls[n] !== "FUNC_STICKY") P.push({ key: "notSticky", rec: c, args: [N.lsName(n)] });
+      const ins = [c.switch, c.activation].concat(c.type === 3 ? [c.switch2] : []);
+      if (radio.lsFirst && ins.some((v) => Math.abs(N.lsOf(v, radio.lsFirst)) === n)) P.push({ key: "feedsSelf", rec: c, args: [N.lsName(n)] });
+    }
+    return P;
+  }
 
   // ------------------------------------------------------------------- render ---
   function render() { renderStatic(); renderModels(); renderScreen(); renderList(); renderPanel(); renderChecks(); }
@@ -247,7 +276,8 @@
   // Schieberegler = title above a slider. Group marker "G<n>" when at least two controls share a group.
   function ctlHtml(c, groups) {
     const bg = toCss(c.color), fg = toCss(c.textColor), font = FONTCSS[c.font] || "";
-    const title = esc(c.name) + (c.type !== 5 && (c.switch || c.type === 3 && c.switch2) ? ` <small>[${esc(t("Schalter"))}]</small>` : "");
+    const sw = [c.switch].concat(c.type === 3 ? [c.switch2] : []).filter((v) => v).map((v) => N.lsOf(v, radio.lsFirst) ? N.lsName(N.lsOf(v, radio.lsFirst)) : t("Schalter"));
+    const title = esc(c.name) + (c.type !== 5 && sw.length ? ` <small>[${esc(sw.join(" / "))}]</small>` : "");
     const img = c.image && (c.type === 1 || c.type === 4) ? `<span class="img" title="${esc(c.image)}"></span>` : "";
     let body;
     if (c.type === 1 || c.type === 4)
@@ -293,6 +323,32 @@
   const num = (k, v, a, b) => `<input data-f="${k}" data-n="1" type="number" min="${a}" max="${b}" value="${v}">`;
   const chk = (k, v) => `<input type="checkbox" data-f="${k}"${v ? " checked" : ""}>`;
   const swText = (v) => v ? t("am Sender zugewiesen (Nr. %s)", v) : t("keiner");
+  const funcName = (f) => f === "FUNC_STICKY" ? t("Sticky") : f.replace(/^FUNC_/, "");
+  // Input switch (switch, switch2, activation, selectSwitch): none, L01..L64, !L01..!L64 when the
+  // radio is known; any other value (physical switch etc.) stays as it is and is offered unchanged.
+  function swFld(label, k, v) {
+    if (!radio.lsFirst) return fld(label, `<span class="note">${esc(swText(v))}</span>`);
+    const o = [[0, t("keiner")]], src = (n) => Math.sign(n) * (radio.lsFirst + Math.abs(n) - 1);
+    const lab = (n) => N.lsName(n) + (cur.ls && cur.ls[Math.abs(n)] ? " (" + funcName(cur.ls[Math.abs(n)]) + ")" : "");
+    if (v && !N.lsOf(v, radio.lsFirst)) o.push([v, swText(v)]);
+    for (let n = 1; n <= 64; n++) o.push([src(n), lab(n)]);
+    for (let n = 1; n <= 64; n++) o.push([src(-n), lab(-n)]);
+    return fld(label, `<select data-f="${k}" data-n="1">${opts(o, v)}</select>`);
+  }
+  // Local switch output: Sticky logical switches of the model (like the widget's picker).
+  function localFld(c) {
+    if (!local || !("localSwitch" in c) || c.type === 5 && !c.localSwitch) return "";
+    const v = c.localSwitch, o = [[0, t("keiner")]];
+    for (let n = 1; n <= 64; n++) {
+      const sticky = !cur.ls || cur.ls[n] === "FUNC_STICKY";
+      if (sticky || n === v) o.push([n, N.lsName(n) + (sticky ? "" : " (" + t("nicht Sticky") + ")")]);
+    }
+    if (v > 64) o.push([v, "VS" + String(v - 64).padStart(2, "0") + " (" + t("am Sender") + ")"]);
+    const none = cur.ls && !Object.values(cur.ls).includes("FUNC_STICKY");
+    return fld("Schalter setzen", `<select data-f="localSwitch" data-n="1">${opts(o, v)}</select>`,
+      t(none ? "Im Modell ist kein logischer Schalter als Sticky angelegt. Am Sender unter „Logische Schalter“ einen mit Funktion Sticky anlegen."
+        : "Nur logische Schalter, die im Modell als Sticky angelegt sind. Der Button setzt den Schalter (unabhängig von CRSF/S.Port)."));
+  }
   function colorFld(k, v, l) {
     const own = N.isRgb(v);
     return fld(l, `<div class="col"><select data-col="${k}">${opts(THEMEN.map((n, i) => [i, t("Thema: %s", t(n))]), own ? -1 : N.colorIndex(v))}<option value="rgb"${own ? " selected" : ""}>${esc(t("Eigene Farbe"))}</option></select><input type="color" data-rgb="${k}" value="${toCss(v)}"></div>`);
@@ -318,7 +374,7 @@
       b = `<h3>${esc(t("Tab"))} <button class="sm" id="bDelT"${cur.cfg.tabs.length < 2 ? " disabled" : ""}>${esc(t("Tab löschen"))}</button></h3>` +
         fld("Name", txt("name", tab.name)) + fld("Adresse", num("address", tab.address, 0, 255), t("Adresse des Schaltmoduls")) +
         fld("Spalten", num("columns", tab.columns, 1, 4)) + fld("Höhe", num("height", tab.height, 0, 240), t("0 = automatisch, sonst 30…240")) +
-        ("selectSwitch" in tab ? fld("Tab-Schalter", `<span class="note">${esc(swText(tab.selectSwitch))}</span>`) : "");
+        ("selectSwitch" in tab ? swFld("Tab-Schalter", "selectSwitch", tab.selectSwitch) : "");
     } else {
       const c = cur.cfg.controls.find((x) => x.id === sel);
       if (!c) b = `<h3>${esc(t("Button"))}</h3><p class="note">${esc(t("Kein Button gewählt."))}</p>`;
@@ -338,7 +394,8 @@
           fld("Bild", `<select data-f="image">${opts(imgs, c.image)}</select>`) +
           fld("Tab", `<select data-f="tab" data-n="1">${opts(cur.cfg.tabs.map((x) => [x.id, x.name]), c.tab)}</select>`) +
           fld("Sichtbar", chk("visible", c.visible)) +
-          fld("Schalter", `<span class="note">${esc(swText(c.switch))}${c.localSwitch ? " · L" + String(c.localSwitch).padStart(2, "0") : ""}</span>`);
+          (c.type !== 5 ? swFld("Schalter", "switch", c.switch) : "") + (c.type === 3 ? swFld("Schalter 2", "switch2", c.switch2) : "") +
+          swFld("Aktivierung", "activation", c.activation) + localFld(c);
       }
     }
     el.innerHTML = pt + b;
@@ -504,7 +561,7 @@
     const m = new Map();
     for (const f of e.target.files) {
       const p = f.webkitRelativePath.split("/").slice(1).join("/");
-      if (/^(MODELS\/[^/]+\.ya?ml|WIDGETS\/lvglMultiSwNG\/(models\/)?[^/]+\.lua|IMAGES\/[^/]+)$/i.test(p)) m.set(p, f);
+      if (/^(MODELS\/[^/]+\.ya?ml|RADIO\/radio\.yml|WIDGETS\/lvglMultiSwNG\/(models\/)?[^/]+\.lua|IMAGES\/[^/]+)$/i.test(p)) m.set(p, f);
     }
     load(mapFs(m, true), "ro");
   });

@@ -198,6 +198,23 @@
     return cfg;
   }
 
+  /* Missing fields of files written by older widget versions get the defaults that config.lua
+   * (M.append) fills in when loading, so the checks see the same record as the widget. */
+  function upgrade(cfg, texts, local) {
+    texts = texts || {};
+    const set = (r, k, v) => { if (r[k] === undefined) r[k] = v; };
+    const h = cfg.header;
+    if (local !== false) { set(h, "elrsVersion", h.destination === 0 ? 4 : 3); set(h, "virtualSwitches", "0".repeat(64)); }
+    set(h, "autoSave", 0); set(h, "buttonSpacing", -1); set(h, "protocol", 0); set(h, "sportPhysicalId", 0); set(h, "sportAppId", 0x51);
+    if (local !== false) for (const t of cfg.tabs) set(t, "selectSwitch", 0);
+    for (const c of cfg.controls) {
+      set(c, "sportType", 1); set(c, "sportOptions", 0); set(c, "sportPwmOn", 255);
+      set(c, "leftText", texts.left || "Left"); set(c, "rightText", texts.right || "Right");
+      if (local !== false) set(c, "localSwitch", 0);
+    }
+    return cfg;
+  }
+
   // ---------------------------------------------------------------- files and slots ---
   /* Model key as main.lua uses it: model filename (e.g. "model01.yml"), hex encoded. */
   const baseName = (modelFile) => "model_" + hex(modelFile);
@@ -213,6 +230,50 @@
     return { slot: ga >= gb ? "b" : "a", generation: Math.max(ga, gb) + 1 };
   }
 
-  return { bytes, hex, rgbFlags, isRgb, colorIndex, rgbOf, THEME, FONTS, luaQuote, serializeRecord, fileText,
-    parseRecord, parseFile, SCHEMAS, OPTIONAL, check, newControl, newTab, defaults, baseName, generationOf, planWrite };
+  // ---------------------------------------------------------------- radio switch numbers ---
+  /* The widget stores switch fields as EdgeTX switch source numbers (SWSRC_*, negative = inverted).
+   * Since EdgeTX 2.10 the order is fixed (dataconstants.h): NONE, 20 switches x 3 positions,
+   * MAX_POTS x 6 multipos positions (colour radios: 16 pots), 2 x MAX_TRIMS trim positions, then
+   * L1..L64. Only MAX_TRIMS differs between colour radios (6 or 8, from the board's YAML storage
+   * layout). lvglMultiSwNG runs on colour radios only. Unknown boards return null: then the editor
+   * keeps switch fields read-only. */
+  const TRIMS6 = ["x10", "x10express", "x12s", "t16", "tx16s", "t18", "f16", "v16", "t15"];
+  const TRIMS8 = ["tx15", "tx16smk3", "gx10", "gx15", "t15pro", "t15h7", "t18h7", "v12", "v15", "h17", "t22",
+    "pl18", "pl18ev", "pl18u", "el18", "nv14", "nb4p", "st16", "c14"];
+  function radioInfo(text) {
+    const v = (k) => { const m = new RegExp("^" + k + ":[ \\t]*[\"']?([^\"'\\r\\n]*)", "m").exec(text || ""); return m ? m[1].trim() : ""; };
+    const board = v("board").toLowerCase(), semver = v("semver");
+    const ver = /^(\d+)\.(\d+)/.exec(semver), major = ver ? +ver[1] : 0, minor = ver ? +ver[2] : 0;
+    const trims = TRIMS6.includes(board) ? 6 : TRIMS8.includes(board) ? 8 : 0;
+    const known = trims > 0 && (major > 2 || major === 2 && minor >= 10);
+    return { board, semver, lsFirst: known ? 1 + 20 * 3 + 16 * 6 + 2 * trims : null };
+  }
+  /* Logical switch number (1..64, negative = inverted) for a switch source, or 0. */
+  function lsOf(value, lsFirst) {
+    if (!lsFirst || !value) return 0;
+    const n = Math.abs(value) - lsFirst + 1;
+    return n >= 1 && n <= 64 ? (value < 0 ? -n : n) : 0;
+  }
+  const lsName = (n) => (n < 0 ? "!" : "") + "L" + String(Math.abs(n)).padStart(2, "0");
+  /* Logical switches defined in a model YAML: {number (1..64): function name, e.g. "FUNC_STICKY"}. */
+  function logicalSwitches(text) {
+    const out = {}, lines = String(text || "").split(/\r?\n/);
+    let i = lines.findIndex((l) => /^logicalSw:\s*$/.test(l));
+    if (i < 0) return out;
+    let n = 0, keyIndent = -1;
+    for (i++; i < lines.length; i++) {
+      const l = lines[i];
+      if (!l.trim()) continue;
+      const ind = l.length - l.trimStart().length;
+      if (ind === 0) break;
+      const k = /^\s*(\d+):\s*$/.exec(l);
+      if (k && (keyIndent < 0 || ind === keyIndent)) { keyIndent = ind; n = +k[1] + 1; continue; }
+      const f = /^\s*func:\s*"?([A-Z0-9_]+)/.exec(l);
+      if (f && n >= 1 && n <= 64) out[n] = f[1];
+    }
+    return out;
+  }
+
+  return { radioInfo, lsOf, lsName, logicalSwitches, bytes, hex, rgbFlags, isRgb, colorIndex, rgbOf, THEME, FONTS, luaQuote, serializeRecord, fileText,
+    parseRecord, parseFile, SCHEMAS, OPTIONAL, check, upgrade, newControl, newTab, defaults, baseName, generationOf, planWrite };
 });

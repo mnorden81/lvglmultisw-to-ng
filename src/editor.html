@@ -156,12 +156,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </section>
 <section class="two" data-lang="de">
 <div><h2>Was die Seite ändert</h2><ul class="plain">
-<li>Liest <code>/MODELS/*.yml</code> (nur Modellname und ob das Widget auf einem Bildschirm liegt), <code>/WIDGETS/lvglMultiSwNG/</code> und <code>/IMAGES/</code>.</li>
+<li>Liest <code>/MODELS/*.yml</code> (nur Modellname, ob das Widget auf einem Bildschirm liegt, und welche logischen Schalter angelegt sind), <code>/RADIO/radio.yml</code> (Sendertyp und EdgeTX-Version), <code>/WIDGETS/lvglMultiSwNG/</code> und <code>/IMAGES/</code>.</li>
 <li>Schreibt nur <code>/WIDGETS/lvglMultiSwNG/models/model_&lt;hex&gt;.a|b.lua</code> und die Sicherung unter <code>/PIPERPILOT/</code>.</li>
-<li>Bearbeitbar: Name, Protokoll, Ziel, Intervall, LED-Farben; Tabs (Name, Adresse, Spalten, Höhe); Buttons (Name, Typ, Ausgang, Adresse, Texte, Farben, Schrift, Gruppe, Bild, sichtbar), Reihenfolge, neu und löschen.</li>
+<li>Bearbeitbar: Name, Protokoll, Ziel, Intervall, LED-Farben; Tabs (Name, Adresse, Spalten, Höhe); Buttons (Name, Typ, Ausgang, Adresse, Texte, Farben, Schrift, Gruppe, Bild, sichtbar, logische Schalter), Reihenfolge, neu und löschen.</li>
 </ul></div>
 <div><h2>Was am Sender bleibt</h2><ul class="plain">
-<li>Schalter- und Quellenzuordnungen sind interne Nummern des Senders. Sie werden angezeigt und unverändert übernommen.</li>
+<li>Schalter sind interne Nummern des Senders. Logische Schalter L01–L64 (auch invertiert) sind auswählbar, wenn der Sender bekannt ist (EdgeTX ab 2.10, Farbdisplay-Sender wie TX16S). Echte Schalter (SA, SB …) und Quellen werden angezeigt und unverändert übernommen. „Schalter setzen“ bietet nur logische Schalter an, die im Modell als Sticky angelegt sind.</li>
 <li>Modelldateien werden nie verändert.</li>
 <li>Schreiben geht nur in Chrome oder Edge am PC. Andere Browser: „SD-Karte nur lesen“ und die Datei kopieren.</li>
 <li>Vor dem Einsatz am Modell alle Funktionen am Boden prüfen.</li>
@@ -169,12 +169,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </section>
 <section class="two" data-lang="en" hidden>
 <div><h2>What the page changes</h2><ul class="plain">
-<li>Reads <code>/MODELS/*.yml</code> (only the model name and whether the widget is on a screen), <code>/WIDGETS/lvglMultiSwNG/</code> and <code>/IMAGES/</code>.</li>
+<li>Reads <code>/MODELS/*.yml</code> (only the model name, whether the widget is on a screen and which logical switches exist), <code>/RADIO/radio.yml</code> (radio type and EdgeTX version), <code>/WIDGETS/lvglMultiSwNG/</code> and <code>/IMAGES/</code>.</li>
 <li>Writes only <code>/WIDGETS/lvglMultiSwNG/models/model_&lt;hex&gt;.a|b.lua</code> and the backup under <code>/PIPERPILOT/</code>.</li>
-<li>Editable: name, protocol, destination, interval, LED colours; tabs (name, address, columns, height); buttons (name, type, output, address, texts, colours, font, group, image, visible), order, add and delete.</li>
+<li>Editable: name, protocol, destination, interval, LED colours; tabs (name, address, columns, height); buttons (name, type, output, address, texts, colours, font, group, image, visible, logical switches), order, add and delete.</li>
 </ul></div>
 <div><h2>What stays on the radio</h2><ul class="plain">
-<li>Switch and source assignments are internal numbers of the radio. They are shown and kept unchanged.</li>
+<li>Switches are internal numbers of the radio. Logical switches L01–L64 (also inverted) can be selected when the radio is known (EdgeTX 2.10 or newer, colour radios like the TX16S). Physical switches (SA, SB …) and sources are shown and kept unchanged. “Set switch” only offers logical switches set up as Sticky in the model.</li>
 <li>Model files are never changed.</li>
 <li>Writing needs Chrome or Edge on a PC. Other browsers: “Read SD card only” and copy the file.</li>
 <li>Check all functions on the ground before using the model.</li>

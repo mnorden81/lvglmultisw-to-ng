@@ -89,6 +89,46 @@ test("slot plan: other slot than the newest, generation + 1", () => {
   assert.deepStrictEqual(N.planWrite("broken", f(2)), { slot: "a", generation: 3 });
   assert.deepStrictEqual(N.planWrite("broken", null), { slot: "b", generation: 1 });
 });
+test("file of an older widget (no local switch fields) passes after upgrade like config.lua", () => {
+  const old = 'return {\n{autoSave=1,buttonSpacing=-1,destination=4,generation=18,interval=100,kind="config",name="X",protocol=0,sendColors=0,sportAppId=81,sportPhysicalId=0,version=1},\n' +
+    '{address=0,columns=2,height=0,id=1,kind="tab",name="Tab 1"},\n' +
+    '{activation=0,address=0,color=327680,font=0,group=0,id=1,image="",kind="control",leftText="L",name="A",output=1,rightText="R",source=0,sportOptions=0,sportPwmOn=255,sportType=1,switch2=0,switch=0,tab=1,textColor=131072,type=1,visible=1},\n}\n';
+  const c = N.parseFile(old);
+  assert.ok(keys(c).length > 0);
+  N.upgrade(c);
+  assert.deepStrictEqual(keys(c), []);
+  assert.strictEqual(c.header.elrsVersion, 3);
+  assert.strictEqual(c.controls[0].localSwitch, 0);
+  assert.strictEqual(c.tabs[0].selectSwitch, 0);
+  const o = N.parseFile(old); N.upgrade(o, {}, false);
+  assert.deepStrictEqual(N.check(o, { local: false }).map((p) => p.key), []);
+});
+
+console.log("Radio switch numbers");
+test("L01 position from radio.yml (EdgeTX 2.10+), unknown radio or old EdgeTX: none", () => {
+  assert.strictEqual(N.radioInfo("checksum: 985\nsemver: 3.0.0\nboard: tx16s\n").lsFirst, 169);
+  assert.strictEqual(N.radioInfo("semver: 2.11.3\r\nboard: \"TX16S\"\r\n").lsFirst, 169);
+  assert.strictEqual(N.radioInfo("semver: 2.12.0\nboard: tx15\n").lsFirst, 173);
+  assert.strictEqual(N.radioInfo("semver: 2.12.0\nboard: pl18\n").lsFirst, 173);
+  assert.strictEqual(N.radioInfo("semver: 2.9.4\nboard: tx16s\n").lsFirst, null);
+  assert.strictEqual(N.radioInfo("semver: 2.11.0\nboard: x9d+\n").lsFirst, null);
+  assert.strictEqual(N.radioInfo(null).lsFirst, null);
+});
+test("switch number to L01..L64, negative = inverted", () => {
+  assert.strictEqual(N.lsOf(169, 169), 1);
+  assert.strictEqual(N.lsOf(232, 169), 64);
+  assert.strictEqual(N.lsOf(-170, 169), -2);
+  assert.strictEqual(N.lsOf(233, 169), 0);
+  assert.strictEqual(N.lsOf(22, 169), 0);
+  assert.strictEqual(N.lsOf(169, null), 0);
+  assert.strictEqual(N.lsName(-5), "!L05");
+});
+test("logical switches of a model YAML (key 0 = L01)", () => {
+  const y = "header:\n  name: x\nlogicalSw: \n   0:\n      func: FUNC_VPOS\n      def: \"I1,0\"\n   29:\n      func: FUNC_STICKY\n" +
+    "      andsw: \"NONE\"\ncustomFn:\n   0:\n      func: PLAY_SOUND\n";
+  assert.deepStrictEqual(N.logicalSwitches(y), { 1: "FUNC_VPOS", 30: "FUNC_STICKY" });
+  assert.deepStrictEqual(N.logicalSwitches("header:\n  name: x\n"), {});
+});
 
 if (outDir) {
   fs.mkdirSync(outDir, { recursive: true });
